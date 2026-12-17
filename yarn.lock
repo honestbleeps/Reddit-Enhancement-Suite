@@ -1587,9 +1587,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ava@npm:8.4.0":
-  version: 8.4.0
-  resolution: "ava@npm:8.4.0"
+"ava@npm:8.6.0":
+  version: 8.6.0
+  resolution: "ava@npm:8.6.0"
   dependencies:
     "@vercel/nft": "npm:^1.11.0"
     acorn: "npm:^8.19.0"
@@ -1638,7 +1638,7 @@ __metadata:
       optional: true
   bin:
     ava: ./entrypoints/cli.js
-  checksum: 10c0/13712752a8c72d36f90ef6d78f42ced939391cc60277b112dcfbcaf8f84ef31d88ba58015da5638e1d33c83e22e1b0f4d285e648150bb2fd65f0a7614d6e9ec8
+  checksum: 10c0/1faed8b8fede0d62010240f8f26e8cca140caef410f831a4cd5c1d80552906a89ad0f6c363149c00c483b00d5d001d43c38b8f9da71ced928aeb30ea06b456b6
   languageName: node
   linkType: hard
 
@@ -4096,7 +4096,7 @@ __metadata:
   dependencies:
     "@eslint/compat": "npm:2.1.1"
     "@eslint/js": "npm:10.0.1"
-    ava: "npm:8.4.0"
+    ava: "npm:8.6.0"
     commander: "npm:15.1.0"
     cross-env: "npm:10.1.0"
     dashjs: "npm:5.3.0"
