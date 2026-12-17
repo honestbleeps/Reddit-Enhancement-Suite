@@ -2747,7 +2747,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"flow-parser@npm:0.*, flow-parser@npm:^0.339.0":
+"flow-estree@npm:0.346.0":
+  version: 0.346.0
+  resolution: "flow-estree@npm:0.346.0"
+  checksum: 10c0/af2a1ccb39737b9f55567c8cfd12b74d1bc8f74b4276ab6c320af88fb0a5684129ef4f4b40d296de071237d2a0905e8ef328d74fb6a56f809330e02b52a59524
+  languageName: node
+  linkType: hard
+
+"flow-parser@npm:0.*":
   version: 0.339.0
   resolution: "flow-parser@npm:0.339.0"
   dependencies:
@@ -2756,19 +2763,28 @@ __metadata:
   languageName: node
   linkType: hard
 
-"flow-remove-types@npm:2.339.0":
-  version: 2.339.0
-  resolution: "flow-remove-types@npm:2.339.0"
+"flow-parser@npm:^0.346.0":
+  version: 0.346.0
+  resolution: "flow-parser@npm:0.346.0"
+  dependencies:
+    flow-estree: "npm:0.346.0"
+  checksum: 10c0/141bee18e1f9dec1bdfbb69658d526a63b41ccaa48cb30f19b870505b317c8be3d4af4c27cd3a6af9a2a385ed099c30f7c39590743b3eb90dedf4e57e9412044
+  languageName: node
+  linkType: hard
+
+"flow-remove-types@npm:2.346.0":
+  version: 2.346.0
+  resolution: "flow-remove-types@npm:2.346.0"
   dependencies:
     flow-enums-runtime: "npm:^0.0.6"
-    flow-parser: "npm:^0.339.0"
+    flow-parser: "npm:^0.346.0"
     pirates: "npm:^3.0.2"
     source-map-support: "npm:^0.5.21"
     vlq: "npm:^0.2.1"
   bin:
     flow-node: flow-node
     flow-remove-types: flow-remove-types
-  checksum: 10c0/b20a4e71ca2877a0c7edef6046edebf14b6195b04d74945d46c2a442448205dea91893d467a76eff9dfada7205d6a140d6762da15ff1309101c5b84c0018beaa
+  checksum: 10c0/ca3c6caddee59a6d3f4ba4abf9f08808ff750564780bfd669bc77cfa1eb99b3c9bdbb059cadd01a11341b79e78c5c03b8694f8df7218a14238f93ee4fdbb888b
   languageName: node
   linkType: hard
 
@@ -4116,7 +4132,7 @@ __metadata:
     fast-levenshtein: "npm:3.0.0"
     favico.js: "npm:0.3.10"
     flow-bin: "npm:0.339.0"
-    flow-remove-types: "npm:2.339.0"
+    flow-remove-types: "npm:2.346.0"
     globals: "npm:17.14.0"
     hermes-eslint: "npm:0.37.0"
     hermes-parser: "npm:0.37.0"
