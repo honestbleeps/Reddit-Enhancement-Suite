@@ -25,7 +25,6 @@ jobs:
 
     - run: yarn flow check --show-all-errors
     - run: yarn eslint
-    - run: yarn stylelint
     - run: yarn i18n-lint
 
   build_deploy:

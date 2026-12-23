@@ -19,7 +19,7 @@ test('ESLint ignores generated and vendor code but includes the vendor entry poi
 });
 
 test('ESLint covers JavaScript tooling extensions as modules', async t => {
-	const configs = await Promise.all(['build.js', 'build/i18nTransformer.cjs', 'ava.config.mjs']
+	const configs = await Promise.all(['build.js', 'ava.config.mjs']
 		.map(file => eslint.calculateConfigForFile(file)));
 	for (const config of configs) {
 		t.is(config.languageOptions.sourceType, 'module');

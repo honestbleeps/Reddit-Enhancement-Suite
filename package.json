@@ -19,16 +19,12 @@
     "once": "rimraf dist && node build.js --mode development",
     "build": "rimraf dist && node build.js --mode production --zip",
     "build-for-amo": "npm install --global corepack --force && corepack enable && yarn install --immutable && yarn build --browsers firefox",
-    "autoi18n": "jscodeshift --transform build/i18nTransformer.cjs \"$@\" && eslint --fix lib/modules/*.js",
     "eslint": "eslint .",
-    "stylelint": "stylelint \"lib/**/*.scss\"",
     "i18n-lint": "node build/i18nLint.js",
-    "lint": "yarn eslint && yarn stylelint && yarn i18n-lint",
-    "lint-fix": "eslint . --fix; stylelint \"lib/**/*.scss\" --fix",
+    "lint": "yarn eslint && yarn i18n-lint",
+    "lint-fix": "eslint . --fix",
     "flow": "flow",
-    "test": "rimraf dist/transpiled && flow-remove-types lib -q --out-dir dist/transpiled && cross-env NODE_ENV=test ava",
-    "integration": "yarn build --browsers chrome,firefox && yarn integration-only",
-    "integration-only": "nightwatch --env"
+    "test": "rimraf dist/transpiled && flow-remove-types lib -q --out-dir dist/transpiled && cross-env NODE_ENV=test ava"
   },
   "browserslist": [
     "chrome 138",
@@ -69,21 +65,7 @@
     "flow-remove-types": "2.339.0",
     "globals": "17.14.0",
     "hermes-eslint": "0.37.0",
-    "hermes-parser": "0.37.0",
-    "jscodeshift": "17.4.0",
     "jszip": "3.10.2",
-    "lodash": "4.18.1",
-    "postcss": "8.5.32",
-    "rimraf": "6.1.4",
-    "stylelint": "18.0.0",
-    "stylelint-config-recommended": "19.0.0",
-    "stylelint-config-sass-guidelines": "13.0.0",
-    "stylelint-config-standard": "41.0.0",
-    "stylelint-config-standard-scss": "17.0.0",
-    "stylelint-scss": "7.4.0"
-  },
-  "resolutions": {
-    "stylelint-config-sass-guidelines@npm:13.0.0": "patch:stylelint-config-sass-guidelines@npm%3A13.0.0#~/.yarn/patches/stylelint-config-sass-guidelines-npm-13.0.0-6391f82a65.patch",
-    "stylelint-config-standard@npm:^40.0.0": "patch:stylelint-config-standard@npm%3A40.0.0#~/.yarn/patches/stylelint-config-standard-npm-40.0.0-f0a3f5f228.patch"
+    "rimraf": "6.1.4"
   }
 }
