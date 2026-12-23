@@ -1,15 +1,14 @@
 /* @noflow */
-/* eslint import/no-nodejs-modules: 0, import/extensions: 0 */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import * as commander from 'commander';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
 import * as semver from 'semver';
-import JSZip from 'jszip';
+import * as sass from 'sass';
+import { zipSync } from 'fflate';
 import flowRemoveTypes from 'flow-remove-types';
-import { copy } from 'esbuild-plugin-copy';
-import { sassPlugin } from 'esbuild-sass-plugin';
 import isBetaVersion from './build/isBetaVersion.js';
 import packageInfo from './package.json' with { type: 'json' };
 
@@ -44,13 +43,29 @@ const targets = {
 	},
 }
 
-const options = commander.program
-	.option('--watch', 'Enable watch mode')
-	.option('--zip', 'Enable zipping')
-	.option('--mode <type>', 'Set the mode', 'development')
-	.option('--browsers <list>', 'Specify browsers to target', 'chrome')
-	.parse(process.argv)
-	.opts();
+const { values: options } = parseArgs({
+	options: {
+		watch: { type: 'boolean', default: false }, // Rebuild when files change
+		zip: { type: 'boolean', default: false }, // Also emit dist/zip/<browser>.zip
+		mode: { type: 'string', default: 'development' },
+		browsers: { type: 'string', default: 'chrome' }, // Comma-separated targets, or `all`
+	},
+});
+
+// Files copied unchanged into the root of every build
+const assets = [
+	'./LICENSE',
+	'./images/css-off-small.png',
+	'./images/css-off.png',
+	'./images/css-on-small.png',
+	'./images/css-on.png',
+	'./images/icon128.png',
+	'./images/icon48.png',
+	'./lib/environment/background/permissions/prompt.html',
+	'./lib/environment/background/permissions/prompt.css',
+	'./lib/options/options.html',
+	'./node_modules/dashjs/dist/modern/umd/dash.mediaplayer.min.js',
+];
 
 const isProduction = options.mode === 'production';
 const devBuildToken = `${Math.random()}`.slice(2);
@@ -75,6 +90,7 @@ const homepageURL /*: string */ = packageInfo.homepage;
 const buildToken = isProduction ? version : devBuildToken;
 
 async function buildForBrowser(targetName, { manifest, noSourceMap, browserName, browserMinVersion, browserMobileMinVersion }) {
+	const outdir = `./dist/${targetName}/`;
 	const context = {
 		entryPoints: {
 			'foreground.entry': './lib/foreground.entry.js',
@@ -86,7 +102,7 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 			res: './lib/css/res.scss',
 		},
 		sourcemap: !isProduction || !noSourceMap,
-		outdir: `./dist/${targetName}/`,
+		outdir,
 		bundle: true,
 		format: 'iife',
 		treeShaking: true,
@@ -128,22 +144,31 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 					})
 				},
 			},
-			sassPlugin(),
-			copy({
-				assets: [
-					{ from: ['./LICENSE'], to: ['./'] },
-					{ from: ['./images/css-off-small.png'], to: ['./'] },
-					{ from: ['./images/css-off.png'], to: ['./'] },
-					{ from: ['./images/css-on-small.png'], to: ['./'] },
-					{ from: ['./images/css-on.png'], to: ['./'] },
-					{ from: ['./images/icon128.png'], to: ['./'] },
-					{ from: ['./images/icon48.png'], to: ['./'] },
-					{ from: ['./lib/environment/background/permissions/prompt.html'], to: ['./'] },
-					{ from: ['./lib/environment/background/permissions/prompt.css'], to: ['./'] },
-					{ from: ['./lib/options/options.html'], to: ['./'] },
-					{ from: ['./node_modules/dashjs/dist/modern/umd/dash.mediaplayer.min.js'], to: ['./'] },
-				],
-			}),
+			{
+				name: 'sass',
+				setup(build) {
+					build.onLoad({ filter: /\.scss$/ }, args => {
+						const { css, loadedUrls, sourceMap } = sass.compile(args.path, { sourceMap: true, sourceMapIncludeSources: true });
+						const encodedMap = Buffer.from(JSON.stringify(sourceMap)).toString('base64');
+						return {
+							contents: `${css}\n/*# sourceMappingURL=data:application/json;base64,${encodedMap} */`,
+							loader: 'css',
+							resolveDir: path.dirname(args.path),
+							watchFiles: loadedUrls.map(url => fileURLToPath(url)),
+						};
+					});
+				},
+			},
+			{
+				name: 'copy-assets',
+				setup(build) {
+					build.onEnd(() => {
+						for (const asset of assets) {
+							fs.copyFileSync(asset, path.join(outdir, path.basename(asset)));
+						}
+					});
+				},
+			},
 			{
 				name: 'build-manifest',
 				setup(build) {
@@ -168,23 +193,14 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 			}, options.zip ? {
 				name: 'zip-build',
 				setup(build) {
-					const sourceDir = `./dist/${targetName}/`;
-					const outPath = './dist/zip';
-					build.onEnd(async () => {
-						const zip = new JSZip();
-						const files = await fs.promises.readdir(sourceDir);
-
-						await Promise.all(files.map(async file => {
-							const filePath = path.join(sourceDir, file);
-							const content = await fs.promises.readFile(filePath);
-							zip.file(file, content);
-						}));
-
-						const zipContent = await zip.generateAsync({ compression: 'DEFLATE', type: 'nodebuffer' });
-						await fs.promises.mkdir(outPath, { recursive: true })
-						await fs.promises.writeFile(`${outPath}/${targetName}.zip`, zipContent);
+					build.onEnd(() => {
+						const files = Object.fromEntries(
+							fs.readdirSync(outdir).map(file => [file, fs.readFileSync(path.join(outdir, file))]),
+						);
+						fs.mkdirSync('./dist/zip', { recursive: true });
+						fs.writeFileSync(`./dist/zip/${targetName}.zip`, zipSync(files));
 						console.log(`emitted zip file for ${targetName}`);
-					})
+					});
 				},
 			} : undefined,
 		].filter(Boolean),
@@ -200,6 +216,8 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 		fs.writeFileSync(`dist/esbuild-meta-${targetName}.json`, JSON.stringify(result.metafile))
 	}
 }
+
+fs.rmSync('./dist', { recursive: true, force: true });
 
 let buildTargets = options.browsers;
 // browser option `all` converts to all available targets

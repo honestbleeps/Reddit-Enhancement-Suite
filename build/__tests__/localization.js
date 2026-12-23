@@ -1,9 +1,9 @@
 /* @noflow */
-/* eslint-disable import/no-nodejs-modules */
 
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import test from 'ava';
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import { build } from 'esbuild';
 import flowRemoveTypes from 'flow-remove-types';
 
@@ -46,49 +46,49 @@ for (const [locale, selectedLocale, date, time, difference] of [
 	['pt-BR', 'pt', '02/01/2024', '15:04:05', '2 dias'],
 	['fr-FR', 'en', '01/02/2024', '3:04:05 PM', '2 days'],
 ]) {
-	test(`Date formatting and relative-time plugins preserve ${locale} behavior`, async t => {
+	test(`Date formatting and relative-time plugins preserve ${locale} behavior`, async () => {
 		const localization = await loadLocalization(locale);
 		const from = new Date(2024, 0, 2, 15, 4, 5);
 		const to = new Date(2024, 0, 4, 15, 4, 5);
 
-		t.is(localization.dayjs(from).locale(), selectedLocale);
-		t.is(localization.formatDate(from), date);
-		t.is(localization.formatDateTime(from), `${date} ${time}`);
-		t.is(localization.formatDateDiff(from, to), difference);
-		t.is(localization.formatDateDiff(to, from), difference);
-		t.true(localization.dayjs().isValid());
-		t.notRegex(localization.formatDate(), /L/);
-		t.notRegex(localization.formatDateTime(), /L/);
+		assert.equal(localization.dayjs(from).locale(), selectedLocale);
+		assert.equal(localization.formatDate(from), date);
+		assert.equal(localization.formatDateTime(from), `${date} ${time}`);
+		assert.equal(localization.formatDateDiff(from, to), difference);
+		assert.equal(localization.formatDateDiff(to, from), difference);
+		assert.equal(localization.dayjs().isValid(), true);
+		assert.doesNotMatch(localization.formatDate(), /L/);
+		assert.doesNotMatch(localization.formatDateTime(), /L/);
 	});
 }
 
-test('Relative times retain suffixes and default to the current time', async t => {
+test('Relative times retain suffixes and default to the current time', async () => {
 	const { dayjs, formatDateDiff, formatRelativeTime } = await loadLocalization('en-US');
 	const past = dayjs().subtract(2, 'day').toDate();
 	const future = dayjs().add(2, 'day').toDate();
 
-	t.is(formatDateDiff(past), '2 days');
-	t.is(formatRelativeTime(past), '2 days ago');
-	t.is(formatRelativeTime(future), 'in 2 days');
+	assert.equal(formatDateDiff(past), '2 days');
+	assert.equal(formatRelativeTime(past), '2 days ago');
+	assert.equal(formatRelativeTime(future), 'in 2 days');
 });
 
-test('Italian relative times use the corrected upstream spelling', async t => {
+test('Italian relative times use the corrected upstream spelling', async () => {
 	const { formatDateDiff, dayjs } = await loadLocalization('it-IT');
 	const from = new Date(2024, 0, 2, 15, 4, 5);
 	const to = new Date(2024, 0, 2, 16, 4, 5);
 
-	t.is(formatDateDiff(from, to), 'un\'ora');
-	t.is(dayjs(from).from(to), 'un\'ora fa');
-	t.is(dayjs(to).from(from), 'tra un\'ora');
+	assert.equal(formatDateDiff(from, to), 'un\'ora');
+	assert.equal(dayjs(from).from(to), 'un\'ora fa');
+	assert.equal(dayjs(to).from(from), 'tra un\'ora');
 });
 
-test('Date filter inputs retain parsing and comparison behavior', async t => {
+test('Date filter inputs retain parsing and comparison behavior', async () => {
 	const { dayjs } = await loadLocalization('en-US');
 	const date = dayjs('2024-01-02');
 
-	t.is(date.format('YYYY-MM-DD'), '2024-01-02');
-	t.true(date.isBefore(dayjs('2024-01-03')));
-	t.false(date.isBefore(dayjs('2024-01-01')));
-	t.false(date.isBefore(date));
-	t.false(dayjs('invalid').isValid());
+	assert.equal(date.format('YYYY-MM-DD'), '2024-01-02');
+	assert.equal(date.isBefore(dayjs('2024-01-03')), true);
+	assert.equal(date.isBefore(dayjs('2024-01-01')), false);
+	assert.equal(date.isBefore(date), false);
+	assert.equal(dayjs('invalid').isValid(), false);
 });

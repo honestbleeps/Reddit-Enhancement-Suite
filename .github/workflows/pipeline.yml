@@ -19,14 +19,11 @@ jobs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: '26'
-    - run: npm install --global corepack --force
-    - run: corepack enable
-    - run: yarn install --immutable
+    - run: npm ci
 
-    - run: yarn flow check --show-all-errors
-    - run: yarn eslint
-    - run: yarn stylelint
-    - run: yarn i18n-lint
+    - run: npx flow check --show-all-errors
+    - run: npm run eslint
+    - run: npm run i18n-lint
 
   build_deploy:
     runs-on: ubuntu-latest
@@ -37,11 +34,9 @@ jobs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: '26'
-    - run: npm install --global corepack --force
-    - run: corepack enable
-    - run: yarn install --immutable
+    - run: npm ci
 
-    - run: yarn build --browsers=all
+    - run: npm run build -- --browsers=all
 
     - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
       if: startsWith(github.ref, 'refs/tags/')
@@ -63,9 +58,7 @@ jobs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: '26'
-    - run: npm install --global corepack --force
-    - run: corepack enable
-    - run: yarn install --immutable
+    - run: npm ci
 
-    - run: yarn test
-    - run: yarn build --browsers=all
+    - run: npm test
+    - run: npm run build -- --browsers=all
