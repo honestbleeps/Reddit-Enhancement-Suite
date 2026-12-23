@@ -1,5 +1,4 @@
 /* @noflow */
-/* eslint import/no-nodejs-modules: 0, import/extensions: 0 */
 
 import fs from 'node:fs';
 import path from 'node:path';

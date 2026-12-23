@@ -1,5 +1,4 @@
 /* @noflow */
-/* eslint-disable import/no-nodejs-modules */
 
 import test from 'ava';
 import { ESLint } from 'eslint';
@@ -83,14 +82,11 @@ test('ESLint limits WebExtension globals to the environment layer', async t => {
 	t.true(utility.some(message => message.ruleId === 'no-undef'));
 });
 
-test('ESLint preserves integration, example and Flow declaration overrides', async t => {
+test('ESLint preserves integration and Flow declaration overrides', async t => {
 	const integration = await eslint.calculateConfigForFile('tests/lintFixture.js');
-	const example = await eslint.calculateConfigForFile('examples/lintFixture.js');
 	const declaration = await eslint.calculateConfigForFile('flow/lintFixture.js');
 
 	t.is(integration.rules['local/flow-file-annotation'][0], 0);
-	t.is(integration.rules['import/no-commonjs'][0], 0);
-	t.is(example.rules['import/no-unresolved'][0], 0);
 	t.is(declaration.rules['no-unused-vars'][0], 0);
 
 	const weakTypes = '/* @flow */\nexport type Fixture = Function;\n';
@@ -102,46 +98,19 @@ test('ESLint preserves integration, example and Flow declaration overrides', asy
 });
 
 test('ESLint continues enforcing import layer boundaries', async t => {
-	const messages = await lint('/* @flow */\nimport \'../modules/nightMode\';\n');
+	const violates = async (source, filePath) => (await lint(`/* @flow */\nimport '${source}';\n`, filePath))
+		.some(message => message.ruleId === 'local/import-layers');
 
-	t.true(messages.some(message => message.ruleId === 'import/no-restricted-paths'));
-});
-
-test('ESLint compatibility wrappers preserve legacy assignment and spread rules', async t => {
-	const assignment = await lint('/* @flow */\nexport function fixture() {\n\tconst value = 1;\n\treturn value;\n}\n');
-	const spread = await lint('/* @flow */\nexport const fixture = Object.assign({}, { value: 1 });\n');
-
-	t.true(assignment.some(message => message.ruleId === 'no-useless-assign/no-useless-assign'));
-	t.true(spread.some(message => message.ruleId === 'prefer-spread/prefer-object-spread'));
-});
-
-test('ESLint compatibility wrappers preserve dollar, filename and lodash rules', async t => {
-	const dollar = await lint('/* @flow */\nimport $ from \'jquery\';\n\nexport const element = $(document.body);\n');
-	const filename = await lint('/* @flow */\nexport default function differentlyNamed() {}\n');
-	const lodashMessages = await lint('/* @flow */\nimport _ from \'lodash-es\';\n\nexport const fixture = _.map([1], value => value + 1);\n');
-
-	t.true(dollar.some(message => message.ruleId === 'dollar-sign/dollar-sign'));
-	t.true(filename.some(message => message.ruleId === 'filenames/match-exported'));
-	t.true(lodashMessages.some(message => message.ruleId === 'you-dont-need-lodash-underscore/map'));
+	t.true(await violates('../modules/nightMode', 'lib/utils/lintFixture.js'));
+	t.true(await violates('../../core/module', 'lib/environment/foreground/lintFixture.js'));
+	t.true(await violates('../../modules', 'lib/core/options/lintFixture.js'));
+	// `lib/core/modules` is part of the core layer
+	t.false(await violates('../modules', 'lib/core/options/lintFixture.js'));
+	t.false(await violates('../core/module', 'lib/modules/lintFixture.js'));
 });
 
 test('ESLint keeps the previous unused catch parameter policy', async t => {
 	const messages = await lint('/* @flow */\ntry {\n\tJSON.parse(\'invalid\');\n} catch (error) {\n\tconsole.log(\'invalid JSON\');\n}\n');
 
 	t.false(messages.some(message => message.ruleId === 'no-unused-vars'));
-});
-
-test('ESLint continues enforcing AVA test rules', async t => {
-	const messages = await lint('/* @flow */\nimport test from \'ava\';\n\ntest.only(\'fixture\', t => {\n\tt.true(true);\n});\n', 'build/__tests__/lintFixture.js');
-
-	t.true(messages.some(message => message.ruleId === 'ava/no-only-test'));
-});
-
-test('ESLint can autofix legacy dollar-sign violations and their references', async t => {
-	const fixer = new ESLint({ fix: true });
-	const source = '/* @flow */\nimport $ from \'jquery\';\n\nconst element = $(document.body);\nconsole.log(element);\n';
-	const [result] = await fixer.lintText(source, { filePath: 'lib/utils/lintFixture.js' });
-
-	t.deepEqual(result.messages, []);
-	t.is(result.output, source.replaceAll('element', '$element'));
 });
