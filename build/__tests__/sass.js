@@ -1,26 +1,17 @@
 /* @noflow */
 
 import test from 'ava';
-import { build } from 'esbuild';
-import { sassPlugin } from 'esbuild-sass-plugin';
+import { compile, Logger } from 'sass';
 
-test('Stylesheets compile without deprecated Sass imports or warnings', async t => {
-	const result = await build({
-		entryPoints: ['lib/css/res.scss', 'lib/options/options.scss', 'lib/vendor/index.scss'],
-		bundle: true,
-		write: false,
-		outdir: 'dist/sass-test',
-		logLevel: 'silent',
-		loader: {
-			'.svg': 'dataurl',
-			'.gif': 'dataurl',
-			'.png': 'dataurl',
-			'.woff': 'dataurl',
-		},
-		plugins: [sassPlugin({ fatalDeprecations: ['import'] })],
+for (const file of ['lib/css/res.scss', 'lib/options/options.scss', 'lib/vendor/index.scss']) {
+	test(`${file} compiles without deprecated Sass imports or warnings`, t => {
+		const warnings = [];
+		const { css } = compile(file, {
+			fatalDeprecations: ['import'],
+			logger: { ...Logger.silent, warn: message => { warnings.push(message); } },
+		});
+
+		t.deepEqual(warnings, []);
+		t.true(css.length > 0);
 	});
-
-	t.deepEqual(result.warnings, []);
-	t.is(result.outputFiles.length, 3);
-	t.true(result.outputFiles.every(file => file.text.length > 0));
-});
+}

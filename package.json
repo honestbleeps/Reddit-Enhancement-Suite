@@ -15,16 +15,16 @@
   },
   "bugs": "https://github.com/honestbleeps/Reddit-Enhancement-Suite/issues",
   "scripts": {
-    "start": "rimraf dist && node build.js --watch --mode development",
-    "once": "rimraf dist && node build.js --mode development",
-    "build": "rimraf dist && node build.js --mode production --zip",
+    "start": "node build.js --watch --mode development",
+    "once": "node build.js --mode development",
+    "build": "node build.js --mode production --zip",
     "build-for-amo": "npm install --global corepack --force && corepack enable && yarn install --immutable && yarn build --browsers firefox",
     "eslint": "eslint .",
     "i18n-lint": "node build/i18nLint.js",
     "lint": "yarn eslint && yarn i18n-lint",
     "lint-fix": "eslint . --fix",
     "flow": "flow",
-    "test": "rimraf dist/transpiled && flow-remove-types lib -q --out-dir dist/transpiled && cross-env NODE_ENV=test ava"
+    "test": "node --eval \"fs.rmSync('dist/transpiled', { recursive: true, force: true })\" && flow-remove-types lib -q --out-dir dist/transpiled && ava"
   },
   "browserslist": [
     "chrome 138",
@@ -47,17 +47,13 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "ava": "8.4.0",
-    "commander": "15.1.0",
-    "cross-env": "10.1.0",
     "esbuild": "0.28.2",
-    "esbuild-plugin-copy": "2.1.1",
-    "esbuild-sass-plugin": "3.7.0",
     "eslint": "10.14.0",
+    "fflate": "0.8.4",
     "flow-bin": "0.339.0",
     "flow-remove-types": "2.339.0",
     "globals": "17.14.0",
     "hermes-eslint": "0.37.0",
-    "jszip": "3.10.2",
-    "rimraf": "6.1.4"
+    "sass": "1.108.1"
   }
 }
