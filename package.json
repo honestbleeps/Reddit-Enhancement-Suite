@@ -24,7 +24,7 @@
     "lint": "yarn eslint && yarn i18n-lint",
     "lint-fix": "eslint . --fix",
     "flow": "flow",
-    "test": "node --eval \"fs.rmSync('dist/transpiled', { recursive: true, force: true })\" && flow-remove-types lib -q --out-dir dist/transpiled && ava"
+    "test": "node --eval \"fs.rmSync('dist/transpiled', { recursive: true, force: true })\" && flow-remove-types lib -q --out-dir dist/transpiled && node --test \"build/__tests__/*.js\" \"dist/transpiled/**/__tests__/*.js\""
   },
   "browserslist": [
     "chrome 138",
@@ -46,7 +46,6 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "ava": "8.4.0",
     "esbuild": "0.28.2",
     "eslint": "10.14.0",
     "fflate": "0.8.4",

@@ -1,4 +1,4 @@
-/* @flow */
+/* @noflow */
 import path from 'node:path';
 import js from '@eslint/js';
 import globals from 'globals';
