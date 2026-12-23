@@ -5,13 +5,23 @@
 
 version: 2
 updates:
+  # One pull request a month for everything. Security fixes don't wait for this
+  # schedule: they get their own pull request as soon as an advisory is published.
   - package-ecosystem: "npm" # See documentation for possible values
-    open-pull-requests-limit: 10
     directory: "/" # Location of package manifests
     schedule:
-      interval: "daily"
+      interval: "monthly"
+    cooldown: # Skip releases that are too new for a compromise to have been noticed
+      default-days: 14
+    groups:
+      npm:
+        patterns: ["*"]
   - package-ecosystem: "github-actions"
-    open-pull-requests-limit: 10
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
+    cooldown:
+      default-days: 14
+    groups:
+      github-actions:
+        patterns: ["*"]

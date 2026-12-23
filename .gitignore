@@ -1,9 +1,6 @@
 ## General ##
 node_modules/
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.yarn/
 
 # Browser extensions and certs
 *.crx
@@ -77,5 +74,3 @@ $RECYCLE.BIN/
 .vscode
 .vs
 
-## NPM package lock ##
-package-lock.json

@@ -57,16 +57,14 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '26'
-    - run: npm install --global corepack --force
-    - run: corepack enable
-    - run: yarn install --immutable
+    - run: npm ci
     - name: Strip Flow types
       run: |
         for dir in lib locales build examples tests; do
-          yarn flow-remove-types --all -q "$dir" --out-dir "$dir"
+          npx flow-remove-types --all -q "$dir" --out-dir "$dir"
         done
         for file in *.js; do
-          yarn flow-remove-types --all "$file" --out-file "$file.stripped"
+          npx flow-remove-types --all "$file" --out-file "$file.stripped"
           mv "$file.stripped" "$file"
         done
 
