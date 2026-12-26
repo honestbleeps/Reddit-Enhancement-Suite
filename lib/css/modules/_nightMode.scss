@@ -755,6 +755,10 @@ $title-link-visited-color: hsl(0, 0%, 65%);
 		background-color: transparent;
 	}
 
+	.NERHideAllAbove {
+		color: $link-color;
+	}
+
 	&.res-commentBoxes .comment,
 	&.res-commentBoxes .comment .comment .comment,
 	&.res-commentBoxes .comment .comment .comment .comment .comment,
