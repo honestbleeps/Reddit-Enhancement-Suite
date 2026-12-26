@@ -1164,6 +1164,30 @@
 	"nerReversePauseIconDesc": {
 		"message": "Show \"paused\" bars icon when auto-load is paused and \"play\" wedge icon when active."
 	},
+	"nerShowHideAllAboveTitle": {
+		"message": "Show Hide All Above Button"
+	},
+	"nerShowHideAllAboveDesc": {
+		"message": "Show a button on the page separators which hides every post above it and scrolls to the top of the page. Requires being logged in."
+	},
+	"nerHideAllAbove": {
+		"message": "hide all above"
+	},
+	"nerHideAllAboveHidden": {
+		"message": "Posts hidden: $1"
+	},
+	"nerHideAllAboveSeeHidden": {
+		"message": "See all hidden posts"
+	},
+	"nerHideAllAboveUndo": {
+		"message": "Undo"
+	},
+	"nerHideAllAboveFailed": {
+		"message": "Posts that could not be hidden, and are back on the page: $1"
+	},
+	"nerHideAllAboveUndoFailed": {
+		"message": "Posts that could not be unhidden: $1. They can still be found among your hidden posts."
+	},
 	"nerShowServerInfoTitle": {
 		"message": "Show Server Info"
 	},
