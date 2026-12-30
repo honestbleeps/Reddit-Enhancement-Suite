@@ -1,0 +1,37 @@
+.res-newRedditNotice {
+	button {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		margin: 8px 0 0;
+		padding: 7px 10px;
+		border: 1px solid #107ac4;
+		border-radius: 3px;
+		background: #fff;
+		color: #107ac4;
+		font: inherit;
+		text-align: center;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: #e8f3fb;
+		}
+	}
+
+	.res-newRedditNotice-always {
+		background: #107ac4;
+		color: #fff;
+		font-weight: bold;
+
+		&:hover,
+		&:focus-visible {
+			background: #0c5f99;
+		}
+	}
+
+	.res-newRedditNotice-hide {
+		border-color: transparent;
+		color: #666;
+	}
+}
