@@ -21,6 +21,22 @@
 		margin-right: 0.5em;
 	}
 
+	.NERHideAllAbove {
+		float: left;
+		margin-left: 0.5em;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: #369;
+		font: inherit;
+		font-size: smaller;
+		cursor: pointer;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
 	.nextprev {
 		font-size: smaller;
 		display: block;
@@ -29,6 +45,10 @@
 			margin-left: 2em;
 		}
 	}
+}
+
+.res-ner-hidden {
+	display: none !important;
 }
 
 // set the style for our little loader widget
