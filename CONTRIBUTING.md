@@ -19,7 +19,7 @@ Thinking about contributing to RES? Awesome! We just ask that you follow a few s
 #### First time installation
 
 1. Install [git](https://git-scm.com/).
-1. Install [node.js](https://nodejs.org) (version 22 or newer; releases are built with 26).
+1. Install [node.js](https://nodejs.org) (version 26 or newer).
 1. [Clone this repository](https://help.github.com/articles/cloning-a-repository/).
 1. Run `npm install` in that folder.
 
