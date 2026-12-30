@@ -1,7 +1,5 @@
 /* @noflow */
 
-/* eslint-disable import/no-nodejs-modules */
-
 // Checks that all keys listed in locales/locales/en.json are used somewhere in lib/**/*.js.
 // Keys must be used verbatim, that is, literally 'thisKey', and not 'this' + 'Key'.
 // This is required not only for this script, but also so that developers can always grep for usages of an i18n key.

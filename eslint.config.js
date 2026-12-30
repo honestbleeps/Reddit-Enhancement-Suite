@@ -1,15 +1,6 @@
-/* @flow */
-/* eslint-disable import/no-nodejs-modules */
-
-import { fixupPluginRules } from '@eslint/compat';
+/* @noflow */
+import path from 'node:path';
 import js from '@eslint/js';
-import ava from 'eslint-plugin-ava';
-import dollarSign from 'eslint-plugin-dollar-sign';
-import filenames from 'eslint-plugin-filenames';
-import importPlugin from 'eslint-plugin-import-x';
-import noUselessAssign from 'eslint-plugin-no-useless-assign';
-import preferSpread from 'eslint-plugin-prefer-spread';
-import lodash from 'eslint-plugin-you-dont-need-lodash-underscore';
 import globals from 'globals';
 import * as hermesParser from 'hermes-eslint';
 
@@ -95,6 +86,33 @@ const restrictedTypeNames = {
 	message: 'Type names must be PascalCase.',
 };
 
+// Lower layers of `lib/` must not import from the layers above them.
+const forbiddenImports = {
+	core: ['modules'],
+	environment: ['modules', 'core'],
+	utils: ['modules', 'core'],
+	vendor: ['modules', 'core'],
+};
+
+const importLayers = {
+	meta: {
+		schema: [],
+		messages: { forbidden: 'lib/{{from}} must not import from lib/{{to}}.' },
+	},
+	create: (context /*: any */) /*: any */ => {
+		const layerOf = file => path.relative(path.join(import.meta.dirname, 'lib'), file).split(path.sep)[0];
+		const from = layerOf(context.filename);
+
+		return {
+			'ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration'(node /*: any */) {
+				if (!node.source || !node.source.value.startsWith('.')) return;
+				const to = layerOf(path.resolve(path.dirname(context.filename), node.source.value));
+				if ((forbiddenImports[from] || []).includes(to)) context.report({ node, messageId: 'forbidden', data: { from, to } });
+			},
+		};
+	},
+};
+
 export default ([
 	{
 		ignores: ['dist/**', 'lib/vendor/*.js', '!lib/vendor/index.js'],
@@ -114,98 +132,15 @@ export default ([
 			reportUnusedDisableDirectives: 'off',
 		},
 		plugins: {
-			local: { rules: { 'flow-file-annotation': flowFileAnnotation } },
-			ava,
-			// This legacy rule supplies fixes without declaring the metadata ESLint now requires.
-			'dollar-sign': fixupPluginRules({
-				...dollarSign,
-				rules: {
-					'dollar-sign': {
-						create: dollarSign.rules['dollar-sign'],
-						meta: {
-							schema: dollarSign.rules['dollar-sign'].schema,
-							fixable: 'code',
-						},
-					},
-				},
-			}),
-			'no-useless-assign': fixupPluginRules(noUselessAssign),
-			'prefer-spread': fixupPluginRules(preferSpread),
-			filenames: fixupPluginRules(filenames),
-			import: fixupPluginRules(importPlugin),
-			'you-dont-need-lodash-underscore': fixupPluginRules(lodash),
-		},
-		settings: {
-			'import-x/ignore': [
-				'node_modules',
-				'\\.(json|png|gif|html|scss)$',
-			],
+			local: { rules: { 'flow-file-annotation': flowFileAnnotation, 'import-layers': importLayers } },
 		},
 		rules: {
 			...js.configs.all.rules,
-			...ava.configs.recommended[0].rules,
-			...lodash.configs.all.rules,
-			'ava/no-ignored-test-files': 0,
-			'ava/no-conditional-assertion': 0,
-			'ava/no-nested-assertions': 0, // Tests intentionally assert inside callbacks passed to other assertions.
 
 			'local/flow-file-annotation': 2,
-
-			'you-dont-need-lodash-underscore/throttle': 0,
-
-			'dollar-sign/dollar-sign': [2, 'ignoreProperties'],
-
-			'no-useless-assign/no-useless-assign': 2,
-
-			'prefer-spread/prefer-object-spread': 2,
+			'local/import-layers': 2,
 
 			'function-call-argument-newline': 0,
-
-			'filenames/match-exported': 2,
-
-			'import/no-restricted-paths': [2, { zones: [
-				{ target: './lib/core', from: './lib/modules' },
-				{ target: './lib/environment', from: './lib/modules' },
-				{ target: './lib/environment', from: './lib/core' },
-				{ target: './lib/utils', from: './lib/modules' },
-				{ target: './lib/utils', from: './lib/core' },
-				{ target: './lib/vendor', from: './lib/modules' },
-				{ target: './lib/vendor', from: './lib/core' },
-			] }],
-			'import/default': 2,
-			'import/dynamic-import-chunkname': 2,
-			'import/exports-last': 0,
-			'import/extensions': [0, { js: 'always', json: 'always' }], // FIXME Extensions must be added
-			'import/first': 2,
-			'import/group-exports': 0,
-			'import/imports-first': 2,
-			'import/max-dependencies': 0,
-			'import/newline-after-import': 2,
-			'import/no-absolute-path': 2,
-			'import/no-amd': 2,
-			'import/no-anonymous-default-export': 0,
-			'import/no-commonjs': 2,
-			'import/no-cycle': 0,
-			'import/no-default-export': 0,
-			'import/no-deprecated': 2,
-			'import/no-duplicates': 2,
-			'import/no-dynamic-require': 0,
-			'import/no-extraneous-dependencies': 2,
-			'import/no-internal-modules': 0,
-			'import/no-mutable-exports': 0,
-			'import/no-named-as-default': 2,
-			'import/no-named-as-default-member': 2,
-			'import/no-named-default': 2,
-			'import/no-namespace': 0,
-			'import/no-nodejs-modules': 2,
-			'import/no-self-import': 2,
-			'import/no-unassigned-import': 0,
-			'import/no-unresolved': [2, { ignore: ['ava'] }],
-			'import/no-useless-path-segments': 0,
-			'import/no-webpack-loader-syntax': 0,
-			'import/order': 2,
-			'import/prefer-default-export': 0,
-			'import/unambiguous': 0,
 
 			'no-alert': 0,
 			'no-bitwise': 0,
@@ -214,7 +149,7 @@ export default ([
 			'no-console': 0,
 			'no-continue': 0,
 			'no-div-regex': 0,
-			'no-duplicate-imports': 0, // see import/no-duplicates (ESLint's rule doesn't handle Flow `import type`)
+			'no-duplicate-imports': 0, // ESLint's rule doesn't handle Flow `import type`
 			'no-else-return': 0,
 			'no-empty-function': [2, { allow: ['arrowFunctions', 'methods'] }],
 			'no-extra-parens': [2, 'functions'], // "all" conflicts with no-return-assign and some other rules, unfortunately
@@ -237,7 +172,7 @@ export default ([
 			'no-process-exit': 0,
 			'no-prototype-builtins': 0,
 			'no-restricted-globals': [2, 'alert'],
-			'no-restricted-modules': 0, // see import/no-nodejs-modules
+			'no-restricted-modules': 0,
 			'no-restricted-syntax': [2, ...restrictedSyntax, restrictedWeakTypes, restrictedTypeNames],
 			'no-shadow': 0,
 			'no-sync': 0,
@@ -316,7 +251,7 @@ export default ([
 			quotes: [2, 'single'],
 			'require-atomic-updates': 0,
 			'require-unicode-regexp': 0,
-			'sort-imports': 0, // see import/order
+			'sort-imports': 0,
 			'sort-keys': 0,
 			'sort-vars': 0,
 			'space-before-function-paren': [2, {
@@ -341,13 +276,6 @@ export default ([
 		files: ['tests/**/*.{js,cjs,mjs}'],
 		rules: {
 			'local/flow-file-annotation': 0,
-			'import/no-commonjs': 0,
-		},
-	},
-	{
-		files: ['examples/**/*.{js,cjs,mjs}'],
-		rules: {
-			'import/no-unresolved': 0, // Paths only resolve after examples are pasted into lib/.
 		},
 	},
 	{

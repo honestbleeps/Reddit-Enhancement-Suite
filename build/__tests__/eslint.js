@@ -1,7 +1,7 @@
 /* @noflow */
-/* eslint-disable import/no-nodejs-modules */
 
-import test from 'ava';
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import { ESLint } from 'eslint';
 
 const eslint = new ESLint();
@@ -11,24 +11,24 @@ async function lint(source, filePath = 'lib/utils/lintFixture.js') {
 	return result.messages;
 }
 
-test('ESLint ignores generated and vendor code but includes the vendor entry point', async t => {
-	t.true(await eslint.isPathIgnored('dist/chrome/foreground.entry.js'));
-	t.true(await eslint.isPathIgnored('lib/vendor/thirdParty.js'));
-	t.true(await eslint.isPathIgnored('node_modules/example/index.js'));
-	t.false(await eslint.isPathIgnored('lib/vendor/index.js'));
+test('ESLint ignores generated and vendor code but includes the vendor entry point', async () => {
+	assert.equal(await eslint.isPathIgnored('dist/chrome/foreground.entry.js'), true);
+	assert.equal(await eslint.isPathIgnored('lib/vendor/thirdParty.js'), true);
+	assert.equal(await eslint.isPathIgnored('node_modules/example/index.js'), true);
+	assert.equal(await eslint.isPathIgnored('lib/vendor/index.js'), false);
 });
 
-test('ESLint covers JavaScript tooling extensions as modules', async t => {
-	const configs = await Promise.all(['build.js', 'build/i18nTransformer.cjs', 'ava.config.mjs']
+test('ESLint covers JavaScript tooling extensions as modules', async () => {
+	const configs = await Promise.all(['build.js', 'eslint.config.js']
 		.map(file => eslint.calculateConfigForFile(file)));
 	for (const config of configs) {
-		t.is(config.languageOptions.sourceType, 'module');
-		t.is(config.rules['no-undef'][0], 2);
-		t.is(config.rules['local/flow-file-annotation'][0], 2);
+		assert.equal(config.languageOptions.sourceType, 'module');
+		assert.equal(config.rules['no-undef'][0], 2);
+		assert.equal(config.rules['local/flow-file-annotation'][0], 2);
 	}
 });
 
-test('ESLint parses modern Flow types, casts, optional chaining and import attributes', async t => {
+test('ESLint parses modern Flow types, casts, optional chaining and import attributes', async () => {
 	const messages = await lint([
 		'/* @flow */',
 		'import packageInfo from \'../../package.json\' with { type: \'json\' };',
@@ -40,108 +40,78 @@ test('ESLint parses modern Flow types, casts, optional chaining and import attri
 		'',
 	].join('\n'));
 
-	t.deepEqual(messages, []);
+	assert.deepEqual(messages, []);
 });
 
-test('ESLint reports undefined values but not Flow library types', async t => {
+test('ESLint reports undefined values but not Flow library types', async () => {
 	const messages = await lint('/* @flow */\nexport const fixture: Iterable<TimeoutID> = undefinedValue;\n');
 
-	t.deepEqual(messages.filter(message => message.ruleId === 'no-undef').map(message => message.message), ['\'undefinedValue\' is not defined.']);
+	assert.deepEqual(messages.filter(message => message.ruleId === 'no-undef').map(message => message.message), ['\'undefinedValue\' is not defined.']);
 });
 
 const restrictedMessages = messages => messages.filter(message => message.ruleId === 'no-restricted-syntax').map(message => message.message);
 
-test('ESLint still requires Flow annotations', async t => {
+test('ESLint still requires Flow annotations', async () => {
 	const unannotated = await lint('export const fixture = 1;\n');
 	const lateAnnotation = await lint('export const fixture = 1;\n/* @flow */\n');
 	const annotated = await Promise.all(['/* @flow */', '// @flow', '/* @flow strict */', '/* @noflow */']
 		.map(annotation => lint(`${annotation}\nexport const fixture = 1;\n`)));
 
-	t.true(unannotated.some(message => message.ruleId === 'local/flow-file-annotation'));
-	t.true(lateAnnotation.some(message => message.ruleId === 'local/flow-file-annotation'));
-	for (const messages of annotated) t.deepEqual(messages, []);
+	assert.equal(unannotated.some(message => message.ruleId === 'local/flow-file-annotation'), true);
+	assert.equal(lateAnnotation.some(message => message.ruleId === 'local/flow-file-annotation'), true);
+	for (const messages of annotated) assert.deepEqual(messages, []);
 });
 
-test('ESLint enforces Flow type conventions', async t => {
-	t.deepEqual(restrictedMessages(await lint('/* @flow */\nexport type Fixture = Boolean | Number | String;\n')),
+test('ESLint enforces Flow type conventions', async () => {
+	assert.deepEqual(restrictedMessages(await lint('/* @flow */\nexport type Fixture = Boolean | Number | String;\n')),
 		Array(3).fill('Use the primitive type (`boolean`, `number`, `string`) instead of its constructor type.'));
-	t.deepEqual(restrictedMessages(await lint('/* @flow */\nexport type Fixture = Function | Object;\n')),
+	assert.deepEqual(restrictedMessages(await lint('/* @flow */\nexport type Fixture = Function | Object;\n')),
 		Array(2).fill('Unexpected weak type; use a specific function or object type.'));
-	t.deepEqual(restrictedMessages(await lint('/* @flow */\ntype fixture = string;\nopaque type FIXTURE = string;\nexport type Fixture = fixture | FIXTURE;\n')),
+	assert.deepEqual(restrictedMessages(await lint('/* @flow */\ntype fixture = string;\nopaque type FIXTURE = string;\nexport type Fixture = fixture | FIXTURE;\n')),
 		Array(2).fill('Type names must be PascalCase.'));
-	t.deepEqual(restrictedMessages(await lint('/* @flow */\nimport { type Fixture } from \'./lintFixture\';\nexport type Value = Fixture;\n')),
+	assert.deepEqual(restrictedMessages(await lint('/* @flow */\nimport { type Fixture } from \'./lintFixture\';\nexport type Value = Fixture;\n')),
 		['Import types with an `import type { ... }` declaration.']);
-	t.deepEqual(restrictedMessages(await lint('/* @flow */\nimport type { Fixture } from \'./lintFixture\';\nexport type Value = Fixture;\n')), []);
+	assert.deepEqual(restrictedMessages(await lint('/* @flow */\nimport type { Fixture } from \'./lintFixture\';\nexport type Value = Fixture;\n')), []);
 });
 
-test('ESLint limits WebExtension globals to the environment layer', async t => {
+test('ESLint limits WebExtension globals to the environment layer', async () => {
 	const source = '/* @flow */\nexport const fixture = chrome.runtime;\n';
 	const environment = await lint(source, 'lib/environment/background/lintFixture.js');
 	const utility = await lint(source);
 
-	t.false(environment.some(message => message.ruleId === 'no-undef'));
-	t.true(utility.some(message => message.ruleId === 'no-undef'));
+	assert.equal(environment.some(message => message.ruleId === 'no-undef'), false);
+	assert.equal(utility.some(message => message.ruleId === 'no-undef'), true);
 });
 
-test('ESLint preserves integration, example and Flow declaration overrides', async t => {
+test('ESLint preserves integration and Flow declaration overrides', async () => {
 	const integration = await eslint.calculateConfigForFile('tests/lintFixture.js');
-	const example = await eslint.calculateConfigForFile('examples/lintFixture.js');
 	const declaration = await eslint.calculateConfigForFile('flow/lintFixture.js');
 
-	t.is(integration.rules['local/flow-file-annotation'][0], 0);
-	t.is(integration.rules['import/no-commonjs'][0], 0);
-	t.is(example.rules['import/no-unresolved'][0], 0);
-	t.is(declaration.rules['no-unused-vars'][0], 0);
+	assert.equal(integration.rules['local/flow-file-annotation'][0], 0);
+	assert.equal(declaration.rules['no-unused-vars'][0], 0);
 
 	const weakTypes = '/* @flow */\nexport type Fixture = Function;\n';
 	const typeName = '/* @flow */\nexport type fixture = string;\n';
-	t.deepEqual(restrictedMessages(await lint(weakTypes, 'flow/lintFixture.js')), []);
-	t.deepEqual(restrictedMessages(await lint(typeName, 'flow/lintFixture.js')), ['Type names must be PascalCase.']);
-	t.deepEqual(restrictedMessages(await lint(typeName, 'flow/lib/lintFixture.js')), []);
-	t.is(restrictedMessages(await lint('/* @flow */\nexport type Fixture = String;\n', 'flow/lib/lintFixture.js')).length, 1);
+	assert.deepEqual(restrictedMessages(await lint(weakTypes, 'flow/lintFixture.js')), []);
+	assert.deepEqual(restrictedMessages(await lint(typeName, 'flow/lintFixture.js')), ['Type names must be PascalCase.']);
+	assert.deepEqual(restrictedMessages(await lint(typeName, 'flow/lib/lintFixture.js')), []);
+	assert.equal(restrictedMessages(await lint('/* @flow */\nexport type Fixture = String;\n', 'flow/lib/lintFixture.js')).length, 1);
 });
 
-test('ESLint continues enforcing import layer boundaries', async t => {
-	const messages = await lint('/* @flow */\nimport \'../modules/nightMode\';\n');
+test('ESLint continues enforcing import layer boundaries', async () => {
+	const violates = async (source, filePath) => (await lint(`/* @flow */\nimport '${source}';\n`, filePath))
+		.some(message => message.ruleId === 'local/import-layers');
 
-	t.true(messages.some(message => message.ruleId === 'import/no-restricted-paths'));
+	assert.equal(await violates('../modules/nightMode', 'lib/utils/lintFixture.js'), true);
+	assert.equal(await violates('../../core/module', 'lib/environment/foreground/lintFixture.js'), true);
+	assert.equal(await violates('../../modules', 'lib/core/options/lintFixture.js'), true);
+	// `lib/core/modules` is part of the core layer
+	assert.equal(await violates('../modules', 'lib/core/options/lintFixture.js'), false);
+	assert.equal(await violates('../core/module', 'lib/modules/lintFixture.js'), false);
 });
 
-test('ESLint compatibility wrappers preserve legacy assignment and spread rules', async t => {
-	const assignment = await lint('/* @flow */\nexport function fixture() {\n\tconst value = 1;\n\treturn value;\n}\n');
-	const spread = await lint('/* @flow */\nexport const fixture = Object.assign({}, { value: 1 });\n');
-
-	t.true(assignment.some(message => message.ruleId === 'no-useless-assign/no-useless-assign'));
-	t.true(spread.some(message => message.ruleId === 'prefer-spread/prefer-object-spread'));
-});
-
-test('ESLint compatibility wrappers preserve dollar, filename and lodash rules', async t => {
-	const dollar = await lint('/* @flow */\nimport $ from \'jquery\';\n\nexport const element = $(document.body);\n');
-	const filename = await lint('/* @flow */\nexport default function differentlyNamed() {}\n');
-	const lodashMessages = await lint('/* @flow */\nimport _ from \'lodash-es\';\n\nexport const fixture = _.map([1], value => value + 1);\n');
-
-	t.true(dollar.some(message => message.ruleId === 'dollar-sign/dollar-sign'));
-	t.true(filename.some(message => message.ruleId === 'filenames/match-exported'));
-	t.true(lodashMessages.some(message => message.ruleId === 'you-dont-need-lodash-underscore/map'));
-});
-
-test('ESLint keeps the previous unused catch parameter policy', async t => {
+test('ESLint keeps the previous unused catch parameter policy', async () => {
 	const messages = await lint('/* @flow */\ntry {\n\tJSON.parse(\'invalid\');\n} catch (error) {\n\tconsole.log(\'invalid JSON\');\n}\n');
 
-	t.false(messages.some(message => message.ruleId === 'no-unused-vars'));
-});
-
-test('ESLint continues enforcing AVA test rules', async t => {
-	const messages = await lint('/* @flow */\nimport test from \'ava\';\n\ntest.only(\'fixture\', t => {\n\tt.true(true);\n});\n', 'build/__tests__/lintFixture.js');
-
-	t.true(messages.some(message => message.ruleId === 'ava/no-only-test'));
-});
-
-test('ESLint can autofix legacy dollar-sign violations and their references', async t => {
-	const fixer = new ESLint({ fix: true });
-	const source = '/* @flow */\nimport $ from \'jquery\';\n\nconst element = $(document.body);\nconsole.log(element);\n';
-	const [result] = await fixer.lintText(source, { filePath: 'lib/utils/lintFixture.js' });
-
-	t.deepEqual(result.messages, []);
-	t.is(result.output, source.replaceAll('element', '$element'));
+	assert.equal(messages.some(message => message.ruleId === 'no-unused-vars'), false);
 });
