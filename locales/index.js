@@ -32,7 +32,7 @@ function redditLocaleToTransifexLocale(redditLocale: string): string {
 	}
 }
 
-export function getLocaleDictionary(localeName: string): { [string]: string } {
+export function getLocaleDictionary(localeName: string): { [key: string]: string } {
 	const transifexLocale = redditLocaleToTransifexLocale(localeName);
 
 	const mergedLocales = {
