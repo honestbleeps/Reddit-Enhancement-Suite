@@ -148,14 +148,23 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 				name: 'sass',
 				setup(build) {
 					build.onLoad({ filter: /\.scss$/ }, args => {
-						const { css, loadedUrls, sourceMap } = sass.compile(args.path, { sourceMap: true, sourceMapIncludeSources: true });
-						const encodedMap = Buffer.from(JSON.stringify(sourceMap)).toString('base64');
-						return {
-							contents: `${css}\n/*# sourceMappingURL=data:application/json;base64,${encodedMap} */`,
-							loader: 'css',
-							resolveDir: path.dirname(args.path),
-							watchFiles: loadedUrls.map(url => fileURLToPath(url)),
-						};
+						try {
+							const { css, loadedUrls, sourceMap } = sass.compile(args.path, { sourceMap: true, sourceMapIncludeSources: true });
+							const encodedMap = Buffer.from(JSON.stringify(sourceMap)).toString('base64');
+							return {
+								contents: `${css}\n/*# sourceMappingURL=data:application/json;base64,${encodedMap} */`,
+								loader: 'css',
+								resolveDir: path.dirname(args.path),
+								watchFiles: loadedUrls.map(url => fileURLToPath(url)),
+							};
+						} catch (e) {
+							// Without `watchFiles`, watch mode wouldn't rebuild once the error is fixed
+							if (!(e instanceof sass.Exception)) throw e;
+							return {
+								errors: [{ text: e.message }],
+								watchFiles: [args.path, ...(e.span.url ? [fileURLToPath(e.span.url)] : [])],
+							};
+						}
 					});
 				},
 			},
@@ -163,6 +172,7 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 				name: 'copy-assets',
 				setup(build) {
 					build.onEnd(() => {
+						fs.mkdirSync(outdir, { recursive: true });
 						for (const asset of assets) {
 							fs.copyFileSync(asset, path.join(outdir, path.basename(asset)));
 						}
