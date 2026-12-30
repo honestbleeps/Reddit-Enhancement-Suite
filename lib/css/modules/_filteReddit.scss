@@ -1,5 +1,6 @@
 body.hideOver18 {
-	.over18:not(.allowOver18) {
+	.over18:not(.allowOver18),
+	article.over18:not(.allowOver18) + hr { // Divider on the current Reddit site
 		display: none !important;
 	}
 }
@@ -11,6 +12,8 @@ body.hideOver18 {
 }
 
 html:not(.res-filters-disabled, .res-display-match-reason) {
+	article.res-thing-filter-hide + hr { display: none !important; }
+
 	.res-thing-filter-hide {
 		&:not(.res-thing-partial),
 		&.res-thing-partial.res-thing-hide-children,
