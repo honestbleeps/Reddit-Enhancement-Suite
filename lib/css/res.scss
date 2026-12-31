@@ -1,4 +1,3 @@
-@use '../vendor/index';
 @use 'zindex';
 @use 'modules/nightMode';
 @use 'modules/version';
@@ -15,6 +14,7 @@
 @use 'modules/newCommentCount';
 @use 'modules/notifications';
 @use 'modules/filteReddit';
+@use 'modules/guider';
 @use 'modules/hover';
 @use 'modules/keyboardNav';
 @use 'modules/modhelper';
@@ -503,6 +503,15 @@ span.multi-count {
 
 .handle {
 	cursor: grab !important;
+	touch-action: none;
+}
+
+.res-sortable-dragged {
+	opacity: 0.5;
+}
+
+.res-sortable-dragging * {
+	cursor: grabbing !important;
 }
 
 .builderItem {

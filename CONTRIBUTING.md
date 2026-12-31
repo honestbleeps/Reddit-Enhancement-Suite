@@ -84,7 +84,6 @@ Every dependency is code that someone else can change, so please avoid adding ne
   - `lib/images/`: RES images
   - `lib/modules/`: RES modules
   - `lib/utils/`: RES utilities
-  - `lib/vendor/`: RES vendor libraries (old libs not on npm)
   - `lib/**/__tests__`: unit tests
   - `locales`: RES i18n translations
   - `tests/`: old browser integration tests (not currently runnable)
