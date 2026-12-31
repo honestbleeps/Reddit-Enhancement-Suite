@@ -398,20 +398,25 @@ const autoColorUsing = {
 	},
 };
 
-export function highlightUser(userid: string) {
-	return highlight(
+// Not batched with other styles, so that it can be removed on its own
+export function highlightUser(userid: string): { remove(): void } {
+	return addCSS(highlightCSS(
 		`author.id-t2_${userid}`,
 		UserInfo.module.options.highlightColor.value,
 		UserInfo.module.options.highlightColorHover.value,
-	);
+	));
 }
 
 const css: Array<string> = [];
 const throttled = throttle(() => { addCSS(css.splice(0, css.length).join('\n')); });
 const batch = (v: string) => { css.push(v); throttled(); };
 
-function highlight(selector: string, color: string, hoverColor: string, container: string = '') {
-	batch(`
+function highlight(...args: Parameters<typeof highlightCSS>) {
+	batch(highlightCSS(...args));
+}
+
+function highlightCSS(selector: string, color: string, hoverColor: string, container: string = ''): string {
+	return `
 ${container} .tagline .author.${selector},
 ${container} .crosspost-preview-tagline .author.${selector} {
 	color: ${module.options.fontColor.value} !important;
@@ -430,7 +435,7 @@ ${container} .crosspost-preview-tagline .author.${selector}:hover {
 	background-color: ${hoverColor} !important;
 	text-decoration: none !important;
 }
-	`);
+	`;
 }
 
 function doTextColor(selector: string, colorData: { color: string, nightmodeColor?: string }) {

@@ -448,7 +448,7 @@ function _showSubredditGroupDropdown(obj: HTMLElement, subreddits: Array<string>
 
 	if (subreddits) {
 		const $rows = subreddits.reduce(($collection, subreddit) => {
-			const $thisLI = $(`<li><a href="/r/${subreddit}${suffix}">${subreddit}<span class="shortcutSuffix">${suffix}</span></a></li>`);
+			const $thisLI = $(string.html`<li><a href="/r/${subreddit}${suffix}">${subreddit}<span class="shortcutSuffix">${suffix}</span></a></li>`);
 			if (isCurrentSubreddit(subreddit)) {
 				$thisLI.addClass('RESShortcutsCurrentSub');
 			}
