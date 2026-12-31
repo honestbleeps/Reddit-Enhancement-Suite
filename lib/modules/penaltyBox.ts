@@ -1,0 +1,188 @@
+import $ from 'jquery';
+import { clamp } from '../utils/functional';
+import * as Options from '../core/options';
+import * as Modules from '../core/modules';
+import { Module } from '../core/module';
+import { i18n } from '../environment';
+import * as Notifications from './notifications';
+import * as SettingsNavigation from './settingsNavigation';
+
+export const module: Module<any> = new Module('penaltyBox');
+export const MIN_PENALTY = 1;
+export const MAX_PENALTY = 100;
+
+module.moduleName = 'penaltyBoxName';
+module.category = 'coreCategory';
+module.description = 'penaltyBoxDesc';
+module.options = {
+	delayFeatures: {
+		type: 'boolean',
+		value: true,
+		description: 'penaltyBoxDelayFeaturesDesc',
+		title: 'penaltyBoxDelayFeaturesTitle',
+	},
+	suspendFeatures: {
+		type: 'boolean',
+		value: false,
+		description: 'penaltyBoxSuspendFeaturesDesc',
+		title: 'penaltyBoxSuspendFeaturesTitle',
+	},
+	features: {
+		description: 'penaltyBoxFeaturesDesc',
+		title: 'penaltyBoxFeaturesTitle',
+		type: 'table',
+		advanced: true,
+		addRowText: 'penaltyBoxFeaturesAddRowText',
+		fields: [
+			{
+				key: 'moduleID',
+				name: 'moduleID',
+				type: 'text',
+			},
+			{
+				key: 'optionKey',
+				name: 'optionKey',
+				type: 'text',
+			},
+			{
+				key: 'monitoring',
+				name: 'penaltyBoxFeaturesMonitoring',
+				type: 'boolean',
+				value: true,
+			},
+			{
+				key: 'penalty',
+				name: 'penaltyBoxFeaturesPenalty',
+				type: 'text',
+				value: '0',
+			},
+		],
+		value: ([] as Array<[string, string, boolean, string]>),
+	},
+};
+
+export function alterFeaturePenalty(moduleID: string, optionKey: string, valueDelta: number): number {
+	if (isNaN(valueDelta)) {
+		console.warn('Could not alter penalty for', moduleID, optionKey, ' - bad value:', valueDelta);
+		return MIN_PENALTY;
+	}
+	if (!Modules.isEnabled(module)) {
+		return MIN_PENALTY;
+	}
+
+	const value = getOrAddFeatures(moduleID, optionKey);
+	if (!value.monitoring) return MIN_PENALTY;
+
+	value.penalty = clamp(value.penalty + valueDelta, MIN_PENALTY, MAX_PENALTY);
+	Options.save(module.options.features);
+
+	if (value.penalty >= MAX_PENALTY) {
+		suspendFeature(moduleID, optionKey);
+	}
+
+	return value.penalty;
+}
+
+function stopMonitoringFeature(moduleID: string, optionKey: string) {
+	const value = getOrAddFeatures(moduleID, optionKey);
+	value.monitoring = false;
+	value.penalty = MIN_PENALTY;
+	Options.save(module.options.features);
+}
+
+export function getFeaturePenalty(moduleID: string, optionKey: string): number {
+	if (!Modules.isEnabled(module)) {
+		return MIN_PENALTY;
+	}
+	if (!module.options.delayFeatures.value) {
+		return MIN_PENALTY;
+	}
+
+	const value = getOrAddFeatures(moduleID, optionKey);
+	if (!value.monitoring) {
+		return MIN_PENALTY;
+	}
+
+	if (!value.penalty || MIN_PENALTY >= value.penalty) {
+		return MIN_PENALTY;
+	}
+
+	return value.penalty;
+}
+
+type DelayOption = {
+	value: number | string,
+	default?: number | string,
+	penalizedValue?: any, // FIXME Not typed in the module definition
+};
+
+export function penalizedDelay(moduleID: string, optionKey: string, delayOption: any): number {
+	const penalty = getFeaturePenalty(moduleID, optionKey);
+	if (!penalty || penalty === MIN_PENALTY) {
+		return parseInt(delayOption.value, 10);
+	}
+
+	const max = parseInt((delayOption as DelayOption).penalizedValue || delayOption.value, 10) * 6;
+	const initial = parseInt(delayOption.default, 10);
+	const position = penalty / 100;
+
+	return Math.min(max, (max - initial) * position + initial);
+}
+
+const getOrAddFeatures = (moduleID: string, optionKey: string): {
+	moduleID: string,
+	optionKey: string,
+	monitoring: boolean,
+	penalty: number,
+} => Options.table.getMatchingValueOrAdd(module, 'features', { moduleID, optionKey }, { penalty: 0 }) as any;
+
+function suspendFeature(moduleID: string, optionKey: string) {
+	const featureModule = Modules.get(moduleID);
+	const option = featureModule.options[optionKey];
+	if (!option) {
+		console.warn('Could not find option', moduleID, optionKey);
+		return;
+	}
+
+	if (option.type !== 'boolean') {
+		console.warn(`${module.moduleID} could not disable option`, moduleID, optionKey);
+		return;
+	}
+	const oldValue = option.value;
+	const newValue = !option.value;
+
+	Options.set(moduleID, optionKey, newValue);
+	stopMonitoringFeature(moduleID, optionKey);
+
+	const featureOptionLink = SettingsNavigation.makeUrlHashLink(moduleID, optionKey);
+	const notification = Notifications.showNotification({
+		moduleID: module.moduleID,
+		optionKey: 'suspendFeatures',
+		header: i18n('penaltyBoxSuspendFeaturesNotificationHeader'),
+		message: `
+			${i18n('penaltyBoxSuspendFeaturesNotificationMessage', featureOptionLink)}
+			<p><a class="RESNotificationButtonBlue" id="penaltyBoxEnableFeature" href="#">
+				${i18n('penaltyBoxSuspendFeaturesUndoButton')}
+			</a></p>
+		`.trim(),
+	});
+
+	$(notification.element).on('click', '#penaltyBoxEnableFeature', (e: JQuery.TriggeredEvent) => {
+		e.preventDefault();
+		notification.close();
+		pardonSuspendedFeature(moduleID, optionKey, oldValue);
+	});
+}
+
+function pardonSuspendedFeature(moduleID: string, optionKey: string, oldValue: unknown) {
+	Options.set(moduleID, optionKey, oldValue);
+	stopMonitoringFeature(moduleID, optionKey);
+
+	const featureOptionLink = SettingsNavigation.makeUrlHashLink(moduleID, optionKey);
+	Notifications.showNotification({
+		moduleID: module.moduleID,
+		optionKey: 'suspendFeatures',
+		header: i18n('penaltyBoxSuspendFeaturesRevertNotificationHeader'),
+		message: i18n('penaltyBoxSuspendFeaturesRevertNotificationMessage', featureOptionLink),
+	});
+}

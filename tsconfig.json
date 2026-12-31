@@ -1,0 +1,20 @@
+{
+	"compilerOptions": {
+		"target": "es2025",
+		"lib": ["es2025", "dom", "dom.iterable", "dom.asynciterable"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"strict": true,
+		"useUnknownInCatchVariables": false,
+		"isolatedModules": true,
+		"verbatimModuleSyntax": true,
+		"erasableSyntaxOnly": true,
+		"resolveJsonModule": true,
+		"skipLibCheck": true,
+		"types": ["jquery"]
+	},
+	"include": ["lib", "locales"],
+	"exclude": ["**/__tests__"]
+}

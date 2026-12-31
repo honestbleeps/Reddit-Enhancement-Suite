@@ -1,6 +1,4 @@
-/* @noflow */
-
-// Checks that all keys listed in locales/locales/en.json are used somewhere in lib/**/*.js.
+// Checks that all keys listed in locales/locales/en.json are used somewhere in lib/**/*.ts.
 // Keys must be used verbatim, that is, literally 'thisKey', and not 'this' + 'Key'.
 // This is required not only for this script, but also so that developers can always grep for usages of an i18n key.
 
@@ -17,7 +15,7 @@ function checkUnused() {
 			const stats = statSync(filePath);
 			if (stats.isDirectory()) {
 				readDir(filePath);
-			} else if (filename.endsWith('.js')) {
+			} else if (filename.endsWith('.ts')) {
 				allFiles += readFileSync(filePath);
 			}
 		}
@@ -28,7 +26,7 @@ function checkUnused() {
 
 	if (unusedKeys.length > 0) {
 		process.exitCode = 1;
-		console.error('ERROR: The following i18n keys were not used in src/**/*.js:');
+		console.error('ERROR: The following i18n keys were not used in lib/**/*.ts:');
 		for (const key of unusedKeys) {
 			console.error(`\t'${key}'`);
 		}

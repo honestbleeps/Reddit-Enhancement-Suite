@@ -1,0 +1,36 @@
+import { Host } from '../../core/host';
+import { ajax } from '../../environment';
+
+export default (new Host('redditbooru', {
+	name: 'redditbooru',
+	domains: ['redditbooru.com'],
+	logo: 'https://redditbooru.com/favicon.ico',
+	detect: ({ pathname }) => (/^\/gallery\/([\w]+)(\/[\w\-]+)?/i).exec(pathname),
+	async handleLink(href, [, id, base36]: ReadonlyArray<string>) {
+		// this will only be set for base36 IDs
+		const postId = base36 ? parseInt(id, 36) : id;
+
+		const info = await ajax({
+			url: 'https://redditbooru.com/images/',
+			query: { postId },
+			type: 'json',
+		});
+
+		if (!info.length) {
+			throw new Error('Gallery was empty.');
+		}
+
+		const src = info.map(({ caption, cdnUrl, sourceUrl }: any) => ({
+			type: 'IMAGE',
+			title: caption,
+			src: cdnUrl,
+			caption: sourceUrl ? `Source: <a href="${sourceUrl}">${sourceUrl}</a>` : '',
+		}));
+
+		return {
+			type: 'GALLERY',
+			title: info[0].title,
+			src,
+		};
+	},
+}) as Host<RegExpExecArray, {}>);

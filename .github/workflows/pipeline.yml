@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  lint_flow:
+  lint_types:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -21,7 +21,7 @@ jobs:
         node-version: '26'
     - run: npm ci
 
-    - run: npx flow check --show-all-errors
+    - run: npm run typecheck
     - run: npm run eslint
     - run: npm run i18n-lint
 

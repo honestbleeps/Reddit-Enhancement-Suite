@@ -14,7 +14,7 @@ User interface text can be translated with the `i18n` function.
 
 The names, categories and descriptions of modules and options are automatically translated (you do not need to call `i18n`).
 
-See the [userbarHider](/lib/modules/userbarHider.js) module for examples of both of these.
+See the [userbarHider](/lib/modules/userbarHider.ts) module for examples of both of these.
 
 ### Naming Conventions
 

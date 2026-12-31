@@ -50,24 +50,6 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
 
-    # CodeQL's JavaScript extractor only understands legacy Flow syntax, so modern
-    # Flow (e.g. `x as T` casts) causes parse errors. Strip Flow types in place
-    # first; flow-remove-types replaces types with whitespace, preserving
-    # line/column positions so alerts still point at the original source.
-    - uses: actions/setup-node@v7
-      with:
-        node-version: '26'
-    - run: npm ci
-    - name: Strip Flow types
-      run: |
-        for dir in lib locales build examples tests; do
-          npx flow-remove-types --all -q "$dir" --out-dir "$dir"
-        done
-        for file in *.js; do
-          npx flow-remove-types --all "$file" --out-file "$file.stripped"
-          mv "$file.stripped" "$file"
-        done
-
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4

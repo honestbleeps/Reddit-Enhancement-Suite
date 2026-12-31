@@ -1,15 +1,11 @@
-/* @noflow */
-
-import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
-import flowRemoveTypes from 'flow-remove-types';
 
 async function loadLocalization(locale) {
 	const { outputFiles } = await build({
-		entryPoints: ['lib/utils/localization.js'],
+		entryPoints: ['lib/utils/localization.ts'],
 		bundle: true,
 		format: 'cjs',
 		write: false,
@@ -22,9 +18,6 @@ async function loadLocalization(locale) {
 				}));
 				builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
 					contents: `export const locale = ${JSON.stringify(locale)};`,
-				}));
-				builder.onLoad({ filter: /[/\\](localization|time)\.js$/ }, async ({ path }) => ({
-					contents: flowRemoveTypes(await readFile(path, 'utf8')).toString(),
 				}));
 			},
 		}],
