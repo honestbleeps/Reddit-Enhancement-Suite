@@ -86,3 +86,17 @@ export const html = (s: ReadonlyArray<string>, ...values: HtmlTagValues[]): HTML
  * Intended for nested arrays or optional values in HTML templates.
  */
 export const _html = (s: ReadonlyArray<string>, ...values: HtmlTagValues[]): OpaqueSafeString => safe(htmlTagFunction(s, ...values));
+
+const MAX_FILENAME_BYTES = 200;
+
+// Returns an empty string if there's nothing usable in the text
+export function toFilename(text: string): string {
+	const cleaned = text
+		.replace(/[*|?:"~<>\\/\p{Cc}]/gu, '') // not allowed on some filesystems
+		.replace(/[\u00a9\u00ae\u2000-\u3300\u{1f000}-\u{1fbff}\u{e0020}-\u{e007f}]|\ufe0f/gu, '') // symbols and emoji
+		.replace(/^[\s.]+/, ''); // a leading period would hide the file
+
+	// Filesystems commonly limit names to 255 bytes; don't leave a partial character at the end
+	const bytes = new TextEncoder().encode(cleaned).slice(0, MAX_FILENAME_BYTES);
+	return new TextDecoder().decode(bytes).replace(/\ufffd+$/, '').trim();
+}

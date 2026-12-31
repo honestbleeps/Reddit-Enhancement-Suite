@@ -24,6 +24,8 @@ module.afterLoad = () => {
 	if (!context) return;
 
 	const visibleLoaders = new Set<HTMLElement>();
+	// Clicking a slow loader again would request the same comments again
+	const clickedLoaders = new WeakSet<HTMLElement>();
 
 	const io: IntersectionObserver = new IntersectionObserver(entries => {
 		for (const { isIntersecting, target } of entries) {
@@ -48,11 +50,13 @@ module.afterLoad = () => {
 		// The uppermost is loaded first, as that is likely the one the user is interested having expanded
 		const loader = Array.from(visibleLoaders.values()).sort((a, b) => 3 - (a.compareDocumentPosition(b) & 6))
 			.find(e => {
+				if (clickedLoaders.has(e)) return false;
 				// Don't load any above the selected thing
 				const thing = Thing.from(e);
 				return !SelectedThing.current || !thing || (SelectedThing.current.getDirectionOf(thing) === 'down');
 			});
 		if (loader) {
+			clickedLoaders.add(loader);
 			loader.click();
 			await waitForDetach(
 				loader,

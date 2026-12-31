@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { areSimilar, editDistance, encode, safe } from '../string.ts';
+import { areSimilar, editDistance, encode, safe, toFilename } from '../string.ts';
 
 test('encode', () => {
 	assert.equal(
@@ -27,4 +27,15 @@ test('editDistance', () => {
 test('areSimilar', () => {
 	assert.equal(areSimilar('A photo of my cat sleeping', 'A photo of my cat sleeping.'), true);
 	assert.equal(areSimilar('A photo of my cat', 'A photo of my dog'), false);
+});
+
+test('toFilename', () => {
+	assert.equal(toFilename('Top 10 photos of 2026 #1'), 'Top 10 photos of 2026 #1');
+	assert.equal(toFilename('What? A/B "test": <1>'), 'What AB test 1');
+	assert.equal(toFilename('Good morning 😀 👩‍👩‍👧 ❤️'), 'Good morning');
+	assert.equal(toFilename('🏴󠁧󠁢󠁥󠁮󠁧󠁿🇬🇧😀'), '');
+	assert.equal(toFilename('...hidden'), 'hidden');
+	assert.equal(toFilename('a'.repeat(300)).length, 200);
+	assert.equal(toFilename('é'.repeat(300)), 'é'.repeat(100));
+	assert.equal(toFilename(`a${'é'.repeat(300)}`), `a${'é'.repeat(99)}`);
 });
