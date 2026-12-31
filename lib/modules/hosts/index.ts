@@ -18,7 +18,6 @@ import fiveHundredPx from './fiveHundredPx';
 import flickr from './flickr';
 import gamerdvr from './gamerdvr';
 import getyarn from './getyarn';
-import gfycat from './gfycat';
 import gifyoutube from './gifyoutube';
 import giphy from './giphy';
 import github from './github';
@@ -37,7 +36,6 @@ import makeameme from './makeameme';
 import memecrunch from './memecrunch';
 import memedad from './memedad';
 import navertv from './navertv';
-import onedrive from './onedrive';
 import pastebin from './pastebin';
 import peertube from './peertube';
 import photobucket from './photobucket';
@@ -105,7 +103,6 @@ export {
 	flickr,
 	gamerdvr,
 	getyarn,
-	gfycat,
 	gifyoutube,
 	giphy,
 	github,
@@ -124,7 +121,6 @@ export {
 	memecrunch,
 	memedad,
 	navertv,
-	onedrive,
 	pastebin,
 	peertube,
 	photobucket,
