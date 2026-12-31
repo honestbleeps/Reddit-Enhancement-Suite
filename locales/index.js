@@ -1,6 +1,6 @@
 /* @flow */
 
-import { mapValues } from 'lodash-es';
+import { mapValues } from '../lib/utils/functional';
 import locales from './locales';
 
 type LocaleMessages = { readonly [key: string]: { readonly message: string, ... } };
