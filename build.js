@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
-import * as semver from 'semver';
 import * as sass from 'sass';
 import { zipSync } from 'fflate';
 import flowRemoveTypes from 'flow-remove-types';
@@ -64,7 +63,6 @@ const assets = [
 	'./lib/environment/background/permissions/prompt.html',
 	'./lib/environment/background/permissions/prompt.css',
 	'./lib/options/options.html',
-	'./node_modules/dashjs/dist/modern/umd/dash.mediaplayer.min.js',
 ];
 
 const isProduction = options.mode === 'production';
@@ -75,9 +73,10 @@ const author /*: string */ = packageInfo.author;
 const description /*: string */ = packageInfo.description;
 const version /*: string */ = packageInfo.version;
 const isBeta /*: boolean */ = isBetaVersion(version);
-const isPatch /*: boolean */ = semver.patch(version) !== 0;
-const isMinor /*: boolean */ = !isPatch && semver.minor(version) !== 0;
-const isMajor /*: boolean */ = !isPatch && !isMinor && semver.major(version) !== 0;
+const [major, minor, patch] = version.split('.').map(Number);
+const isPatch /*: boolean */ = patch !== 0;
+const isMinor /*: boolean */ = !isPatch && minor !== 0;
+const isMajor /*: boolean */ = !isPatch && !isMinor && major !== 0;
 const updatedURL /*: string */ = isBeta ?
 // link to the release listing page instead of a specific release page
 // so if someone goes from the previous version to a hotfix (e.g. 5.10.3 -> 5.12.1)
