@@ -1,6 +1,7 @@
 import { Module } from '../core/module';
 import { watchForThings, string } from '../utils';
 import { openNewTabs } from '../environment';
+import * as VisitedLinks from './visitedLinks';
 
 export const module: Module<any> = new Module('singleClick');
 
@@ -62,7 +63,10 @@ module.beforeLoad = () => {
 
 		const ordered = (module.options.openOrder.value === 'commentsfirst' ? [...urls].reverse() : [...urls]).filter(Boolean);
 
-		const open = (focused: boolean) => { openNewTabs(focused, ...ordered); };
+		const open = (focused: boolean) => {
+			openNewTabs(focused, ...ordered);
+			VisitedLinks.markVisited(thing, ...ordered);
+		};
 
 		// This might be invoked via keyboardNav, regardless of `hideLEC`'s value
 		invokeOnPostMap.set(thing, open);

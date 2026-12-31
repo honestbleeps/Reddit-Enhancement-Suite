@@ -77,6 +77,7 @@ import { module as userTagger } from './userTagger';
 import { module as userbarHider } from './userbarHider';
 import { module as usernameHider } from './usernameHider';
 import { module as version } from './version';
+import { module as visitedLinks } from './visitedLinks';
 import { module as voteEnhancements } from './voteEnhancements';
 import { module as wheelBrowse } from './wheelBrowse';
 import { module as xPostLinks } from './xPostLinks';
@@ -161,6 +162,7 @@ export {
 	userbarHider,
 	usernameHider,
 	version,
+	visitedLinks,
 	voteEnhancements,
 	wheelBrowse,
 	xPostLinks,

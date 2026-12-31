@@ -136,6 +136,12 @@ test('excludes Account Switcher settings without changing local storage or other
 	assert.deepEqual({ ...data, ...restored }['RESoptions.accountSwitcher'], data['RESoptions.accountSwitcher']);
 });
 
+test('leaves out visited links', () => {
+	const data = { foo: 'bar', 'visitedLinks.https://example.com/': { updateTime: 1 } };
+	assert.deepEqual(deserialize(serialize(data)), { foo: 'bar' });
+	assert.equal(Object.keys(data).length, 2);
+});
+
 test('exclusion supports storage without Account Switcher settings', () => {
 	const data = { foo: 'bar' };
 	assert.deepEqual(deserialize(serialize(data, true)), data);

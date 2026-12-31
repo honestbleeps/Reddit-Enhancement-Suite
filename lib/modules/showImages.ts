@@ -42,7 +42,6 @@ import {
 	getViewportSize,
 } from '../utils';
 import {
-	addURLToHistory,
 	ajax,
 	download,
 	isPrivateBrowsing,
@@ -58,6 +57,7 @@ import * as Options from '../core/options';
 import * as __hosts from './hosts';
 import * as Notifications from './notifications';
 import * as SettingsNavigation from './settingsNavigation';
+import * as VisitedLinks from './visitedLinks';
 import {
 	audioTemplate,
 	crosspostMetadataTemplate,
@@ -1783,7 +1783,7 @@ function trackMediaLoad(link: HTMLAnchorElement, thing?: Thing | null) {
 	if (thing) trackVisitNative(thing);
 
 	if (!(thing && thing.isNSFW() && module.options.sfwHistory.value !== 'add')) {
-		addURLToHistory(link.href);
+		VisitedLinks.addVisit(thing, link);
 	}
 }
 

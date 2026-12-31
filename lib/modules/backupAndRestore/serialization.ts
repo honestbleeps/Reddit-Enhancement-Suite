@@ -1,3 +1,4 @@
+import { VISITED_LINKS_PREFIX } from '../../constants/storageKeys.ts';
 import { mapValues } from '../../utils/functional.ts';
 
 type Serialized = string;
@@ -20,6 +21,10 @@ type Version2Schema = {
 
 export function serialize(settings: Deserialized, excludeAccountSwitcher: boolean = false): Serialized {
 	const data = { ...settings };
+	// These only matter together with the history of this browser
+	for (const key of Object.keys(data)) {
+		if (key.startsWith(VISITED_LINKS_PREFIX)) delete data[key];
+	}
 	if (excludeAccountSwitcher) {
 		delete data['RESoptions.accountSwitcher'];
 	}

@@ -40,6 +40,7 @@ import * as SettingsNavigation from './settingsNavigation';
 import * as ShowImages from './showImages';
 import * as ShowParent from './showParent';
 import * as SingleClick from './singleClick';
+import * as VisitedLinks from './visitedLinks';
 
 export const module: Module<any> = new Module('keyboardNav');
 
@@ -1195,6 +1196,7 @@ function followLink(newWindow: boolean = false, selected: Thing = getSelected())
 
 	const a = selected.getPostLink();
 	navigateTo(a.href, { newWindow });
+	if (newWindow) VisitedLinks.markVisited(selected, a.href);
 }
 
 function followLinkByRank(num: number) {
@@ -1212,6 +1214,7 @@ function followPermalink(newWindow: boolean = false) {
 function followComments(newWindow: boolean = false, selected: Thing = getSelected()) {
 	const a = assertElement(selected.getCommentsLink());
 	navigateTo(a.href, { newWindow });
+	if (newWindow) VisitedLinks.markVisited(selected, a.href);
 }
 
 function vote(way: 'downmod' | 'upmod', preventToggle: boolean = false, selected: Thing = getSelected()) {
@@ -1321,6 +1324,7 @@ function openLink(index: number, altMode: boolean = false) {
 		SettingsNavigation.update(link);
 	} else if (module.options.linkNewTab.value) {
 		openNewTab(link.href, module.options.followLinkNewTabFocus.value);
+		VisitedLinks.markVisited(Thing.from(link), link.href);
 	} else {
 		location.href = link.href;
 	}
