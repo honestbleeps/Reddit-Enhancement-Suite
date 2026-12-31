@@ -128,6 +128,8 @@ export type RedditMessage = {
 export type RedditSubreddit = {
 	kind: 't5',
 	data: {
+		allow_galleries?: boolean,
+		allow_images?: boolean,
 		created: number,
 		created_utc: number,
 		description: string,
@@ -139,6 +141,7 @@ export type RedditSubreddit = {
 		public_description: string,
 		public_description_html: string,
 		quarantine: boolean,
+		submission_type?: string,
 		subscribers: number,
 		title: string,
 		url: string,

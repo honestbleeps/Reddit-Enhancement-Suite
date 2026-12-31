@@ -3,6 +3,7 @@ import { debounce, once } from '../utils/functional';
 import { Module } from '../core/module';
 import { ajax, i18n, openNewTab } from '../environment';
 import {
+	HOUR,
 	currentSubreddit,
 	formatDateDiff,
 	isAppType,
@@ -11,7 +12,7 @@ import {
 	waitForDescendant,
 	waitForEvent,
 } from '../utils';
-import type { RedditListing, RedditLink } from '../types/reddit';
+import type { RedditListing, RedditLink, RedditSubreddit } from '../types/reddit';
 import * as CommandLine from './commandLine';
 import * as SettingsNavigation from './settingsNavigation';
 
@@ -75,19 +76,7 @@ async function implementOptions() {
 	}
 	if (module.options.galleryShortcut.value && isAppType('r2')) {
 		const urlFieldDiv = document.querySelector('#url-field');
-		if (urlFieldDiv) {
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.textContent = i18n('submitHelperOpenGallery');
-			button.addEventListener('click', () => {
-				const field = document.querySelector('#sr-autocomplete');
-				const name = field instanceof HTMLInputElement ? field.value.trim().replace(/^\/?r\//i, '') : currentSubreddit();
-				const path = name && /^\w+$/.test(name) ? `/r/${name}` : '';
-				// new_reddit=true keeps oldRedditRedirect from sending the composer back here.
-				openNewTab(`https://sh.reddit.com${path}/submit/?type=IMAGE&new_reddit=true`);
-			});
-			urlFieldDiv.append(button);
-		}
+		if (urlFieldDiv) addGalleryShortcut(urlFieldDiv);
 	}
 
 	// Implement submitHelper preferences if on the submit page
@@ -125,6 +114,57 @@ async function implementOptions() {
 		} else {
 			$('form.submit [name=url], form.submit [name=title]').filter(':visible').first().focus();
 		}
+	}
+}
+
+function addGalleryShortcut(container: Element) {
+	const button = document.createElement('button');
+	button.type = 'button';
+	button.textContent = i18n('submitHelperOpenGallery');
+
+	const notice = document.createElement('div');
+	notice.setAttribute('role', 'status');
+
+	let warnedSubreddit: string = '';
+
+	button.addEventListener('click', async () => {
+		const field = document.querySelector('#sr-autocomplete');
+		const value = field instanceof HTMLInputElement ? field.value.trim().replace(/^\/?r\//i, '') : currentSubreddit();
+		const name = value && (/^\w+$/).test(value) ? value : '';
+
+		notice.textContent = '';
+
+		// The user may open the uploader anyway by clicking again
+		if (name && name !== warnedSubreddit) {
+			button.disabled = true;
+			const allowed = await allowsGalleries(name);
+			button.disabled = false;
+			if (!allowed) {
+				warnedSubreddit = name;
+				notice.textContent = i18n('submitHelperGalleryNotAllowed', name);
+				return;
+			}
+		}
+
+		// new_reddit=true keeps oldRedditRedirect from sending the composer back here.
+		openNewTab(`https://sh.reddit.com${name && `/r/${name}`}/submit/?type=IMAGE&new_reddit=true`);
+	});
+
+	container.append(button, notice);
+}
+
+async function allowsGalleries(subreddit: string): Promise<boolean> {
+	try {
+		const { data } = (await ajax({
+			url: `/r/${subreddit.toLowerCase()}/about.json`,
+			type: 'json',
+			cacheFor: HOUR,
+		}) as RedditSubreddit);
+		return data.allow_galleries !== false && data.allow_images !== false && data.submission_type !== 'self';
+	} catch (e) {
+		// Don't get in the way when the subreddit can't be looked up
+		console.warn('Could not check whether galleries are allowed in', subreddit, e);
+		return true;
 	}
 }
 
