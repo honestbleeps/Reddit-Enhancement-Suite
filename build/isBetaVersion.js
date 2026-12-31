@@ -1,7 +1,5 @@
 /* @flow */
 
-import semver from 'semver';
-
 export default function isBetaVersion(version /*: string */) /*: boolean */ {
-	return (semver.minor(version) % 2) === 1;
+	return (Number(version.split('.')[1]) % 2) === 1;
 };
