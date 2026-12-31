@@ -1,0 +1,153 @@
+// The box made by `lib/utils/guider.js`.
+// Based on the stylesheet of Guiders.js 2.0.0 by Jeff Pickhardt (Apache License 2.0)
+// https://github.com/pickhardt/Guiders-JS
+
+.guider {
+	background: #FFF;
+	border: 1px solid #666;
+	font-family: arial, sans-serif;
+	position: absolute;
+	outline: none;
+	padding: 4px 12px;
+	width: 400px;
+	z-index: 900001 !important;
+	box-shadow: 0 0 8px #111;
+	border-radius: 4px;
+}
+
+.guiders_arrow {
+	width: 42px; // also defined in `guider.js`
+	height: 42px;
+	position: absolute;
+	display: none;
+	filter: drop-shadow(0 0 2px #111);
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: #FFF;
+	}
+}
+
+.guiders_arrow_up {
+	display: block;
+	top: -42px;
+	clip-path: inset(0 -10px 0 -10px); // don't cast a shadow on the content
+
+	&::before { clip-path: polygon(50% 22%, 90% 100%, 10% 100%); }
+}
+
+.guiders_arrow_left {
+	display: block;
+	left: -42px;
+	clip-path: inset(-10px 0 -10px 0);
+
+	&::before { clip-path: polygon(22% 50%, 100% 10%, 100% 90%); }
+}
+
+.guiders_button {
+	background: linear-gradient(to bottom, #5CA9FF 0%, #3D79C3 100%);
+	border: solid 1px #4B5D7E;
+	color: #FFF;
+	cursor: pointer;
+	display: inline-block;
+	float: right;
+	font-size: 75%;
+	font-weight: bold;
+	margin-left: 6px;
+	min-width: 40px;
+	padding: 3px 5px;
+	text-align: center;
+	text-decoration: none;
+	border-radius: 2px;
+}
+
+.guiders_buttons_container {
+	margin: 15px 0;
+	position: relative;
+	width: 100%;
+}
+
+.guiders_close {
+	float: right;
+	padding: 10px 0 0;
+}
+
+.guiders_content {
+	position: relative;
+}
+
+.guiders_content h1 {
+	color: #1054AA;
+	float: left;
+	font-size: 21px;
+}
+
+.guiders_content p,
+.guiders_description {
+	margin-top: 1em;
+	clear: both;
+	color: #333;
+	font-size: 13px;
+}
+
+.guiders_x_button {
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M.5.5h12v12H.5zM3.5 3.5l6 6m0-6l-6 6' fill='%23fff' stroke='%23aaa'/%3E%3C/svg%3E");
+	cursor: pointer;
+	height: 13px;
+	width: 13px;
+}
+
+.guiders_content h2 {
+	margin-top: 1em;
+}
+
+.guiders_content td {
+	vertical-align: top;
+	line-height: 1.7em;
+}
+
+.guiders_content td + td {
+	padding-left: 1em;
+}
+
+.guider_contents td code {
+	white-space: nowrap;
+}
+
+.guiders_buttons_container label {
+	display: flex;
+	align-items: center;
+}
+
+.guiders_buttons_container label input[type=checkbox] {
+	margin-right: 5px;
+}
+
+.guiders_content ul {
+	list-style-type: circle;
+	margin-left: 12px;
+}
+
+.guiders_content strong {
+	font-style: initial;
+	font-weight: bold;
+}
+
+.restips-increased-z-index {
+	z-index: 900003 !important;
+}
+
+.guider ol {
+	margin: 1em 1em 1em 2em;
+}
+
+.guider dl {
+	margin-top: .6em;
+	margin-bottom: .6em;
+}
+
+.guider em {
+	font-weight: bolder;
+}

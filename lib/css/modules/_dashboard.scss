@@ -43,6 +43,7 @@
 
 .RESDashboardComponentHeader {
 	box-sizing: border-box;
+	touch-action: none;
 	padding: 5px 0 8px 0;
 	background-color: #f0f3fc;
 	overflow: hidden;

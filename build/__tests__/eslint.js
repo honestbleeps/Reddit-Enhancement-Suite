@@ -11,11 +11,9 @@ async function lint(source, filePath = 'lib/utils/lintFixture.js') {
 	return result.messages;
 }
 
-test('ESLint ignores generated and vendor code but includes the vendor entry point', async () => {
+test('ESLint ignores generated code and dependencies', async () => {
 	assert.equal(await eslint.isPathIgnored('dist/chrome/foreground.entry.js'), true);
-	assert.equal(await eslint.isPathIgnored('lib/vendor/thirdParty.js'), true);
 	assert.equal(await eslint.isPathIgnored('node_modules/example/index.js'), true);
-	assert.equal(await eslint.isPathIgnored('lib/vendor/index.js'), false);
 });
 
 test('ESLint covers JavaScript tooling extensions as modules', async () => {

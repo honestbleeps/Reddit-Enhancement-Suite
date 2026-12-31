@@ -91,7 +91,6 @@ const forbiddenImports = {
 	core: ['modules'],
 	environment: ['modules', 'core'],
 	utils: ['modules', 'core'],
-	vendor: ['modules', 'core'],
 };
 
 const importLayers = {
@@ -115,7 +114,7 @@ const importLayers = {
 
 export default ([
 	{
-		ignores: ['dist/**', 'lib/vendor/*.js', '!lib/vendor/index.js'],
+		ignores: ['dist/**'],
 	},
 	{
 		files: ['**/*.{js,cjs,mjs}'],
