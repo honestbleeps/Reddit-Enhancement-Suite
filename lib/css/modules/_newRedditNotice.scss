@@ -1,4 +1,10 @@
 .res-newRedditNotice {
+	ul {
+		margin: 0.5em 0;
+		padding-left: 20px;
+		list-style: disc;
+	}
+
 	button {
 		display: block;
 		box-sizing: border-box;
