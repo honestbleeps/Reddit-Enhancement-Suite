@@ -53,8 +53,6 @@ The browser integration tests in `tests/` are kept for reference, but can't curr
 
 Every dependency is code that someone else can change, so please avoid adding new ones where a few lines of our own will do. Commit `package-lock.json` when dependencies change. `.npmrc` stops packages from running scripts when they are installed.
 
-TypeScript is installed twice: `@typescript/native` is TypeScript 7, which provides `tsc`, and `typescript` is TypeScript 6, whose JavaScript API `@typescript-eslint/parser` still needs.
-
 #### Loading RES into your browser
 
 ##### Chrome
