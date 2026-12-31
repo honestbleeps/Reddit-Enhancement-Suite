@@ -6,6 +6,7 @@ import { click, getPercentageVisibleYAxis, scrollToElement } from './dom';
 import { downcast } from './downcast';
 import { currentSubreddit } from './currentLocation';
 import { regexes } from './location';
+import * as string from './string';
 
 const elementMap = new WeakMap<Element, Thing>();
 const things = new Set<Thing>();
@@ -359,7 +360,7 @@ export class Thing {
 	getAuthorUrl(): string {
 		const author = this.getAuthor();
 		if (author) {
-			return `/user/${author}/`;
+			return string.encode`/user/${author}/`;
 		}
 		return '';
 	}

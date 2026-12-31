@@ -53,7 +53,7 @@ function appendToTagline(sub: string, thing: Thing) {
 			string.escape` ${i18n('xPostLinksXpostedFrom')} `,
 			$('<a>', {
 				class: 'subreddit hover',
-				href: `/r/${sub}`,
+				href: string.encode`/r/${sub}`,
 				text: `/r/${sub}`,
 			}),
 		);
