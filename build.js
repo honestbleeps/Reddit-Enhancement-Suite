@@ -63,7 +63,6 @@ const assets = [
 	'./lib/environment/background/permissions/prompt.html',
 	'./lib/environment/background/permissions/prompt.css',
 	'./lib/options/options.html',
-	'./node_modules/dashjs/dist/modern/umd/dash.mediaplayer.min.js',
 ];
 
 const isProduction = options.mode === 'production';
