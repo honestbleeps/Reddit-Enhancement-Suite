@@ -23,7 +23,7 @@ async function loadLocalization(locale) {
 				builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
 					contents: `export const locale = ${JSON.stringify(locale)};`,
 				}));
-				builder.onLoad({ filter: /[/\\]localization\.js$/ }, async ({ path }) => ({
+				builder.onLoad({ filter: /[/\\](localization|time)\.js$/ }, async ({ path }) => ({
 					contents: flowRemoveTypes(await readFile(path, 'utf8')).toString(),
 				}));
 			},
@@ -32,63 +32,62 @@ async function loadLocalization(locale) {
 	return vm.runInNewContext(`${outputFiles[0].text}\nmodule.exports;`, { module: { exports: {} } });
 }
 
-for (const [locale, selectedLocale, date, time, difference] of [
-	['en-US', 'en', '01/02/2024', '3:04:05 PM', '2 days'],
-	['de-DE', 'de', '02.01.2024', '15:04:05', '2 Tage'],
-	['el-GR', 'el', '02/01/2024', '3:04:05 PM', '2 μέρες'],
-	['es-ES', 'es', '02/01/2024', '15:04:05', '2 días'],
-	['he-IL', 'he', '02/01/2024', '15:04:05', 'יומיים'],
-	['it-IT', 'it', '02/01/2024', '15:04:05', '2 giorni'],
-	['nl-NL', 'nl', '02-01-2024', '15:04:05', '2 dagen'],
-	['pl-PL', 'pl', '02.01.2024', '15:04:05', '2 dni'],
-	['pt-PT', 'pt', '02/01/2024', '15:04:05', '2 dias'],
-	// Preserve the existing Portuguese fallback for Brazilian Portuguese.
-	['pt-BR', 'pt', '02/01/2024', '15:04:05', '2 dias'],
-	['fr-FR', 'en', '01/02/2024', '3:04:05 PM', '2 days'],
+for (const [locale, dateTime, difference, relative] of [
+	['en-US', '01/02/2024 3:04:05 PM', '2 days', '2 days ago'],
+	['en-GB', '02/01/2024 15:04:05', '2 days', '2 days ago'],
+	['de-DE', '02.01.2024 15:04:05', '2 Tage', 'vor 2 Tagen'],
+	['es-ES', '02/01/2024 15:04:05', '2 días', 'hace 2 días'],
+	['it-IT', '02/01/2024 15:04:05', '2 giorni', '2 giorni fa'],
+	['nl-NL', '02-01-2024 15:04:05', '2 dagen', '2 dagen geleden'],
+	['pl-PL', '02.01.2024 15:04:05', '2 dni', '2 dni temu'],
+	['pt-BR', '02/01/2024 15:04:05', '2 dias', 'há 2 dias'],
+	['fr-FR', '02/01/2024 15:04:05', '2 jours', 'il y a 2 jours'],
 ]) {
-	test(`Date formatting and relative-time plugins preserve ${locale} behavior`, async () => {
+	test(`Dates are formatted for ${locale}`, async () => {
 		const localization = await loadLocalization(locale);
 		const from = new Date(2024, 0, 2, 15, 4, 5);
 		const to = new Date(2024, 0, 4, 15, 4, 5);
 
-		assert.equal(localization.dayjs(from).locale(), selectedLocale);
-		assert.equal(localization.formatDate(from), date);
-		assert.equal(localization.formatDateTime(from), `${date} ${time}`);
-		assert.equal(localization.formatDateDiff(from, to), difference);
-		assert.equal(localization.formatDateDiff(to, from), difference);
-		assert.equal(localization.dayjs().isValid(), true);
-		assert.doesNotMatch(localization.formatDate(), /L/);
-		assert.doesNotMatch(localization.formatDateTime(), /L/);
+		assert.equal(localization.formatDateTime(from).replace(/\s/g, ' '), dateTime);
+		assert.equal(localization.formatDate(from), dateTime.split(' ')[0]);
+		assert.equal(localization.formatDateDiff(from, to).replace(/\s/g, ' '), difference);
+		assert.equal(localization.formatDateDiff(to, from).replace(/\s/g, ' '), difference);
+		assert.equal(localization.formatRelativeTime(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)).replace(/\s/g, ' '), relative);
 	});
 }
 
-test('Relative times retain suffixes and default to the current time', async () => {
-	const { dayjs, formatDateDiff, formatRelativeTime } = await loadLocalization('en-US');
-	const past = dayjs().subtract(2, 'day').toDate();
-	const future = dayjs().add(2, 'day').toDate();
+test('Time differences use the largest unit that fits', async () => {
+	const { formatDateDiff, formatRelativeTime } = await loadLocalization('en-US');
+	const minute = 60 * 1000;
+	const hour = 60 * minute;
+	const day = 24 * hour;
+	const diff = ms => formatDateDiff(new Date(0), new Date(ms));
 
-	assert.equal(formatDateDiff(past), '2 days');
-	assert.equal(formatRelativeTime(past), '2 days ago');
-	assert.equal(formatRelativeTime(future), 'in 2 days');
+	assert.equal(diff(10 * 1000), '10 seconds');
+	assert.equal(diff(50 * 1000), '1 minute');
+	assert.equal(diff(40 * minute), '40 minutes');
+	assert.equal(diff(50 * minute), '1 hour');
+	assert.equal(diff(23 * hour), '1 day');
+	assert.equal(diff(25 * day), '25 days');
+	assert.equal(diff(26 * day), '1 month');
+	assert.equal(diff(300 * day), '10 months');
+	assert.equal(diff(330 * day), '1 year');
+	assert.equal(diff(365 * 3 * day), '3 years');
+	assert.equal(formatRelativeTime(new Date()), 'now');
+	assert.equal(formatRelativeTime(new Date(Date.now() + 2 * day)), 'in 2 days');
 });
 
-test('Italian relative times use the corrected upstream spelling', async () => {
-	const { formatDateDiff, dayjs } = await loadLocalization('it-IT');
-	const from = new Date(2024, 0, 2, 15, 4, 5);
-	const to = new Date(2024, 0, 2, 16, 4, 5);
-
-	assert.equal(formatDateDiff(from, to), 'un\'ora');
-	assert.equal(dayjs(from).from(to), 'un\'ora fa');
-	assert.equal(dayjs(to).from(from), 'tra un\'ora');
+test('Dates in filters are read in the local time zone', async () => {
+	const { parseLocalDate } = await loadLocalization('en-US');
+	assert.equal(parseLocalDate('2024-01-02').getTime(), new Date(2024, 0, 2).getTime());
+	assert.equal(parseLocalDate('2024-1-2').getTime(), new Date(2024, 0, 2).getTime());
+	assert.equal(parseLocalDate('2024-01-02 15:04').getTime(), new Date(2024, 0, 2, 15, 4).getTime());
+	assert.equal(Number.isNaN(parseLocalDate('invalid').getTime()), true);
 });
 
-test('Date filter inputs retain parsing and comparison behavior', async () => {
-	const { dayjs } = await loadLocalization('en-US');
-	const date = dayjs('2024-01-02');
-
-	assert.equal(date.format('YYYY-MM-DD'), '2024-01-02');
-	assert.equal(date.isBefore(dayjs('2024-01-03')), true);
-	assert.equal(date.isBefore(dayjs('2024-01-01')), false);
-	assert.equal(date.isBefore(date), false);
-	assert.equal(dayjs('invalid').isValid(), false);
+test('Invalid dates do not throw', async () => {
+	const { formatDate, formatDateTime, formatDateDiff, formatRelativeTime } = await loadLocalization('en-US');
+	for (const format of [formatDate, formatDateTime, formatDateDiff, formatRelativeTime]) {
+		assert.equal(format(new Date(NaN)), 'Invalid Date');
+	}
 });
