@@ -22,8 +22,8 @@
     "i18n-lint": "node build/i18nLint.js",
     "lint": "npm run eslint && npm run i18n-lint",
     "lint-fix": "eslint . --fix",
-    "flow": "flow",
-    "test": "node --eval \"fs.rmSync('dist/transpiled', { recursive: true, force: true })\" && flow-remove-types lib -q --out-dir dist/transpiled && node --test \"build/__tests__/*.js\" \"dist/transpiled/**/__tests__/*.js\""
+    "typecheck": "tsc",
+    "test": "node --test \"build/__tests__/*.js\" \"lib/**/__tests__/*.ts\""
   },
   "browserslist": [
     "chrome 138",
@@ -37,14 +37,14 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/jquery": "4.0.1",
+    "@typescript-eslint/parser": "8.79.0",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "fflate": "0.8.4",
-    "flow-bin": "0.347.0",
-    "flow-remove-types": "2.347.0",
     "globals": "17.15.0",
-    "hermes-eslint": "0.37.0",
-    "sass": "1.109.0"
+    "sass": "1.109.0",
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=26"

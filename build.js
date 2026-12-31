@@ -1,5 +1,3 @@
-/* @noflow */
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +5,6 @@ import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
 import * as sass from 'sass';
 import { zipSync } from 'fflate';
-import flowRemoveTypes from 'flow-remove-types';
 import isBetaVersion from './build/isBetaVersion.js';
 import packageInfo from './package.json' with { type: 'json' };
 
@@ -67,23 +64,23 @@ const assets = [
 
 const isProduction = options.mode === 'production';
 const devBuildToken = `${Math.random()}`.slice(2);
-const announcementsSubreddit /*: string */ = 'RESAnnouncements';
-const name /*: string */ = packageInfo.title;
-const author /*: string */ = packageInfo.author;
-const description /*: string */ = packageInfo.description;
-const version /*: string */ = packageInfo.version;
-const isBeta /*: boolean */ = isBetaVersion(version);
+const announcementsSubreddit = 'RESAnnouncements';
+const name = packageInfo.title;
+const author = packageInfo.author;
+const description = packageInfo.description;
+const version = packageInfo.version;
+const isBeta = isBetaVersion(version);
 const [major, minor, patch] = version.split('.').map(Number);
-const isPatch /*: boolean */ = patch !== 0;
-const isMinor /*: boolean */ = !isPatch && minor !== 0;
-const isMajor /*: boolean */ = !isPatch && !isMinor && major !== 0;
-const updatedURL /*: string */ = isBeta ?
+const isPatch = patch !== 0;
+const isMinor = !isPatch && minor !== 0;
+const isMajor = !isPatch && !isMinor && major !== 0;
+const updatedURL = isBeta ?
 // link to the release listing page instead of a specific release page
 // so if someone goes from the previous version to a hotfix (e.g. 5.10.3 -> 5.12.1)
 // they see the big release notes for the minor release in addition to the changes in the hotfix
 	`https://redditenhancementsuite.com/releases/beta/#v${version}` :
 	`https://redditenhancementsuite.com/releases/#v${version}`;
-const homepageURL /*: string */ = packageInfo.homepage;
+const homepageURL = packageInfo.homepage;
 // used for invalidating caches on each build (executed at build time)
 // production builds uses version number to keep the build reproducible
 const buildToken = isProduction ? version : devBuildToken;
@@ -92,10 +89,10 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 	const outdir = `./dist/${targetName}/`;
 	const context = {
 		entryPoints: {
-			'foreground.entry': './lib/foreground.entry.js',
-			'background.entry': './lib/background.entry.js',
-			'options.entry': './lib/options/options.entry.js',
-			'prompt.entry': './lib/environment/background/permissions/prompt.entry.js',
+			'foreground.entry': './lib/foreground.entry.ts',
+			'background.entry': './lib/background.entry.ts',
+			'options.entry': './lib/options/options.entry.ts',
+			'prompt.entry': './lib/environment/background/permissions/prompt.entry.ts',
 			manifest,
 			options: './lib/options/options.scss',
 			res: './lib/css/res.scss',
@@ -103,6 +100,8 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 		sourcemap: !isProduction || !noSourceMap,
 		outdir,
 		bundle: true,
+		// Leave the rest of tsconfig.json to the type checker: `strict` there would also switch the scripts to strict mode
+		tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
 		format: 'iife',
 		treeShaking: true,
 		metafile: true,
@@ -130,19 +129,6 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 			'process.env.homepageURL': `"${homepageURL}"`,
 		},
 		plugins: [
-			{
-				name: 'remove-flow-types',
-				setup(build) {
-					build.onLoad({ filter: /\.m?js$/ }, async args => {
-						const text = await fs.promises.readFile(args.path, 'utf8')
-						const contents = flowRemoveTypes(text, { pretty: true }).toString();
-						return {
-							contents,
-							loader: 'js',
-						}
-					})
-				},
-			},
 			{
 				name: 'sass',
 				setup(build) {

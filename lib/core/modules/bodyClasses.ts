@@ -1,0 +1,29 @@
+import { BodyClasses } from '../../utils';
+import { all, isRunning } from './modules';
+
+// Adds body classes for modules or enabled options that have `bodyClass: true`
+// In the form `res-moduleId-optionKey` for boolean options
+// and `res-moduleId-optionKey-optionValue` for enum options
+// spaces in enum option values will be replaced with underscores
+export function _addModuleBodyClasses() {
+	for (const module of all()) {
+		if (!isRunning(module)) continue;
+
+		if (module.bodyClass) BodyClasses.add(`res-${module.moduleID}`);
+
+		for (const [optId, opt] of Object.entries<any>(module.options)) {
+			if (!(opt.bodyClass && opt.value)) continue;
+			if (opt.dependsOn && !opt.dependsOn(module.options)) continue;
+
+			let cls = typeof opt.bodyClass === 'string' ?
+				opt.bodyClass :
+				`res-${module.moduleID}-${optId}`;
+
+			if (opt.type === 'enum') {
+				cls += `-${opt.value.replace(/\s/g, '_')}`;
+			}
+
+			BodyClasses.add(cls);
+		}
+	}
+}

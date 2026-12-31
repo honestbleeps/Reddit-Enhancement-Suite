@@ -1,56 +1,27 @@
-/* @noflow */
 import path from 'node:path';
 import js from '@eslint/js';
 import globals from 'globals';
-import * as hermesParser from 'hermes-eslint';
+import * as typescriptParser from '@typescript-eslint/parser';
 
-// hermes-eslint is Flow's official ESLint parser and supports current Flow syntax (`as` casts, `readonly`, `keyof`, ...).
-// Its scope manager predates a few ESLint 10 expectations, which are bridged here without changing the AST.
-const flowParser = {
-	meta: { name: 'hermes-eslint-compat' },
-	parseForESLint(code /*: string */, options /*: any */) /*: any */ {
-		const result /*: any */ = hermesParser.parseForESLint(code, options);
+// ESLint's own rules don't know about types, so leave out the parts of a file that would only confuse them.
+const parser = {
+	meta: { name: 'typescript-for-core-rules' },
+	parseForESLint(code, options) {
+		const result = typescriptParser.parseForESLint(code, options);
 		const { globalScope, scopes } = result.scopeManager;
-		// ESLint 10 reads implicit globals from `scope.implicit`.
-		if (globalScope && globalScope.implicit === undefined && globalScope.__implicit) {
-			// $FlowFixMe[object-this-reference] the getter is only ever invoked on `globalScope`
-			Object.defineProperty(globalScope, 'implicit', { get() { return this.__implicit; } });
-		}
-		// ESLint 10's no-unused-vars expects every `ClassName` definition to have a class body; `declare class` has an object type body.
 		for (const scope of scopes) {
+			// `this` in `function(this: T) {}` only has a type; it isn't a parameter.
+			scope.variables = scope.variables.filter(variable => variable.name !== 'this');
+			scope.set.delete('this');
 			for (const variable of scope.variables) {
-				for (const def of variable.defs) {
-					if (def.type === 'ClassName' && def.node.type === 'DeclareClass' && !def.node.body.body) {
-						Object.defineProperty(def.node.body, 'body', { value: [], enumerable: false });
-					}
-				}
+				// Parameters without a function body, e.g. `(value: string) => void`, are only there to name what they are.
+				if (variable.defs.length && variable.defs.every(def => def.type === 'Parameter' && !def.node.body)) variable.eslintUsed = true;
 			}
 		}
-		// Global Flow types (e.g. `Iterable`, `Class`, `TimeoutID`) come from libdefs, not JS globals. Like the previous
-		// `flowtype/define-flow-type` rule, keep unresolved type-only references from being reported by `no-undef`.
-		if (globalScope) {
-			globalScope.through = globalScope.through.filter(reference => !(reference.isTypeReference && !reference.isValueReference));
-		}
+		// The type checker reports unknown types, so `no-undef` only has to look at values.
+		globalScope.through = globalScope.through.filter(reference => !(reference.isTypeReference && !reference.isValueReference));
 		return result;
 	},
-};
-
-// Every file must opt in to (`@flow`) or out of (`@noflow`) Flow checking in a comment before any code.
-const flowFileAnnotation = {
-	meta: {
-		schema: [],
-		messages: { missing: 'Flow file annotation is missing; start the file with `/* @flow */` or `/* @noflow */`.' },
-	},
-	create: (context /*: any */) /*: any */ => ({
-		Program(program /*: any */) {
-			const { sourceCode } = context;
-			const firstToken = sourceCode.getFirstToken(program);
-			const annotated = sourceCode.getAllComments().some(comment =>
-				(!firstToken || comment.range[1] <= firstToken.range[0]) && (/^\s*@(?:no)?flow\b/).test(comment.value),
-			);
-			if (!annotated) context.report({ loc: { line: 1, column: 0 }, messageId: 'missing' });
-		},
-	}),
 };
 
 const restrictedSyntax = [{
@@ -69,7 +40,7 @@ const restrictedSyntax = [{
 	selector: 'BinaryExpression[operator=\'in\']',
 	message: 'No in keyword; use Set/Map or hasOwnProperty.',
 }, {
-	selector: 'GenericTypeAnnotation > Identifier.id[name=/^(Boolean|Number|String)$/]',
+	selector: 'TSTypeReference > Identifier.typeName[name=/^(Boolean|Number|String)$/]',
 	message: 'Use the primitive type (`boolean`, `number`, `string`) instead of its constructor type.',
 }, {
 	selector: 'ImportDeclaration[importKind=\'value\'] > ImportSpecifier[importKind=\'type\']',
@@ -77,12 +48,12 @@ const restrictedSyntax = [{
 }];
 
 const restrictedWeakTypes = {
-	selector: 'GenericTypeAnnotation > Identifier.id[name=/^(Function|Object)$/]',
+	selector: 'TSTypeReference > Identifier.typeName[name=/^(Function|Object)$/]',
 	message: 'Unexpected weak type; use a specific function or object type.',
 };
 
 const restrictedTypeNames = {
-	selector: ':matches(TypeAlias, OpaqueType) > Identifier.id:not([name=/^([A-Z][a-z0-9]+)+$/])',
+	selector: ':matches(TSTypeAliasDeclaration, TSInterfaceDeclaration) > Identifier.id:not([name=/^([A-Z][a-z0-9]+)+$/])',
 	message: 'Type names must be PascalCase.',
 };
 
@@ -98,12 +69,12 @@ const importLayers = {
 		schema: [],
 		messages: { forbidden: 'lib/{{from}} must not import from lib/{{to}}.' },
 	},
-	create: (context /*: any */) /*: any */ => {
+	create: context => {
 		const layerOf = file => path.relative(path.join(import.meta.dirname, 'lib'), file).split(path.sep)[0];
 		const from = layerOf(context.filename);
 
 		return {
-			'ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration'(node /*: any */) {
+			'ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration'(node) {
 				if (!node.source || !node.source.value.startsWith('.')) return;
 				const to = layerOf(path.resolve(path.dirname(context.filename), node.source.value));
 				if ((forbiddenImports[from] || []).includes(to)) context.report({ node, messageId: 'forbidden', data: { from, to } });
@@ -117,9 +88,9 @@ export default ([
 		ignores: ['dist/**'],
 	},
 	{
-		files: ['**/*.{js,cjs,mjs}'],
+		files: ['**/*.{js,cjs,mjs,ts}'],
 		languageOptions: {
-			parser: flowParser,
+			parser,
 			sourceType: 'module',
 			globals: {
 				...globals.browser,
@@ -131,12 +102,11 @@ export default ([
 			reportUnusedDisableDirectives: 'off',
 		},
 		plugins: {
-			local: { rules: { 'flow-file-annotation': flowFileAnnotation, 'import-layers': importLayers } },
+			local: { rules: { 'import-layers': importLayers } },
 		},
 		rules: {
 			...js.configs.all.rules,
 
-			'local/flow-file-annotation': 2,
 			'local/import-layers': 2,
 
 			'function-call-argument-newline': 0,
@@ -148,7 +118,7 @@ export default ([
 			'no-console': 0,
 			'no-continue': 0,
 			'no-div-regex': 0,
-			'no-duplicate-imports': 0, // ESLint's rule doesn't handle Flow `import type`
+			'no-duplicate-imports': 0, // ESLint's rule doesn't handle `import type`
 			'no-else-return': 0,
 			'no-empty-function': [2, { allow: ['arrowFunctions', 'methods'] }],
 			'no-extra-parens': [2, 'functions'], // "all" conflicts with no-return-assign and some other rules, unfortunately
@@ -200,7 +170,7 @@ export default ([
 			'class-methods-use-this': 0,
 			'comma-dangle': [2, 'always-multiline'],
 			complexity: [0, 11],
-			'consistent-return': 0, // Flow effectively does this, and does a better job
+			'consistent-return': 0, // TypeScript effectively does this, and does a better job
 			'consistent-this': [2, 'this'], // do not alias `this`, use arrow functions
 			curly: [2, 'multi-line'],
 			'default-param-last': 0,
@@ -219,7 +189,7 @@ export default ([
 			'line-comment-position': 0,
 			'lines-around-comment': [0, { allowBlockStart: true }],
 			'lines-between-class-members': [2, 'always', { exceptAfterSingleLine: true }],
-			'logical-assignment-operators': 0, // not support in used flowtype
+			'logical-assignment-operators': 0,
 			'max-classes-per-file': 0,
 			'max-depth': 0,
 			'max-len': 0,
@@ -258,7 +228,7 @@ export default ([
 				named: 'never',
 				asyncArrow: 'always',
 			}],
-			'spaced-comment': [2, 'always', { markers: [':', '::'] }],
+			'spaced-comment': [2, 'always'],
 			strict: [2, 'never'], // ES modules are always strict
 			'valid-typeof': [2, { requireStringLiterals: true }],
 			'vars-on-top': 0,
@@ -266,28 +236,15 @@ export default ([
 		},
 	},
 	{
-		files: ['lib/environment/**/*.{js,cjs,mjs}'],
+		files: ['lib/environment/**/*.{js,cjs,mjs,ts}'],
 		languageOptions: {
 			globals: globals.webextensions,
 		},
 	},
 	{
-		files: ['tests/**/*.{js,cjs,mjs}'],
+		files: ['**/*.d.ts'],
 		rules: {
-			'local/flow-file-annotation': 0,
+			'no-unused-vars': 0, // These files only declare what other files use.
 		},
 	},
-	{
-		files: ['flow/**/*.{js,cjs,mjs}'],
-		rules: {
-			'no-restricted-syntax': [2, ...restrictedSyntax, restrictedTypeNames], // Declarations may use weak types.
-			'no-unused-vars': 0,
-		},
-	},
-	{
-		files: ['flow/lib/**/*.{js,cjs,mjs}'],
-		rules: {
-			'no-restricted-syntax': [2, ...restrictedSyntax], // Type names are dictated by the API.
-		},
-	},
-] /*:: as Array<any> */);
+]);

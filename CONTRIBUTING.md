@@ -39,11 +39,11 @@ These target `chrome` by default. To choose other browsers, add `-- --browsers <
 
 #### Lint and test commands
 
-**`npm run lint`** will verify JavaScript code style using [ESLint](https://eslint.org/), and translation key usage.
+**`npm run lint`** will verify code style using [ESLint](https://eslint.org/), and translation key usage.
 
 **`npm run lint-fix`** will autofix any [fixable](https://eslint.org/docs/latest/use/command-line-interface#fix-problems) lint issues.
 
-**`npm run flow`** will run [Flow](https://flow.org/) type checking, and start the Flow server so future runs will complete faster. Use `npx flow stop` to stop the server, or `npx flow check` to run Flow once without starting the server. Flow objects are exact by default, so write `{ a: T, ... }` for inexact object types, and suppress errors only with code-specific comments such as `// $FlowFixMe[incompatible-type] reason`.
+**`npm run typecheck`** will check types using [TypeScript](https://www.typescriptlang.org/). Building doesn't check them.
 
 **`npm test`** will run unit tests (in `__tests__` directories) using [Node's built-in test runner](https://nodejs.org/api/test.html).
 
@@ -96,18 +96,18 @@ Every dependency is code that someone else can change, so please avoid adding ne
 
 First, check to see if there is an existing module with the same focus.
 
-See [`examples/module.js`](https://github.com/honestbleeps/Reddit-Enhancement-Suite/blob/master/examples/module.js) for an example.
+See [`examples/module.ts`](https://github.com/honestbleeps/Reddit-Enhancement-Suite/blob/master/examples/module.ts) for an example.
 
-Create a new `.js` file in `lib/modules`. Export it in `lib/modules/index.js` 
+Create a new `.ts` file in `lib/modules`. Export it in `lib/modules/index.ts` 
 It will automatically be loaded when the build script is restarted.
 
 All user-visible text must be translated. See the [locales README](/locales/locales/README.md) for details.
 
 #### Media hosts
 
-See [`examples/host.js`](https://github.com/honestbleeps/Reddit-Enhancement-Suite/blob/master/examples/host.js) for an example.
+See [`examples/host.ts`](https://github.com/honestbleeps/Reddit-Enhancement-Suite/blob/master/examples/host.ts) for an example.
 
-Create a new `.js` file in `lib/modules/hosts`. Export it in `lib/modules/hosts/index.js` 
+Create a new `.ts` file in `lib/modules/hosts`. Export it in `lib/modules/hosts/index.ts` 
 It will automatically be loaded when the build script is restarted.
 
 If the host uses an API that does not support [CORS](https://en.wikipedia.org/wiki/Cross-origin_resource_sharing), you must add it to the browsers' manifests and the host's `permissions` property. For example, search for usages of `publish.x.com`.
