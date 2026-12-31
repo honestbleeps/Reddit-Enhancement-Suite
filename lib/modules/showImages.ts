@@ -1650,7 +1650,11 @@ class Iframe extends Media {
 	iframe: HTMLIFrameElement;
 	pauseCommand: string | null | undefined;
 	playCommand: string | null | undefined;
-	pauseOffscreenCommand: string | null | undefined;
+	playback: IframeMedia['playback'];
+	playing: boolean | null = null; // `null` when not known
+	offscreen: boolean = false;
+	resumeWhenVisible: boolean = false;
+	stopFollowing: AbortController = new AbortController();
 
 	constructor({
 		embed,
@@ -1660,13 +1664,13 @@ class Iframe extends Media {
 		fixedRatio = false,
 		pause: pauseCommand,
 		play: playCommand,
-		pauseOffscreen: pauseOffscreenCommand,
+		playback,
 	}: IframeMedia) {
 		super();
 
 		this.pauseCommand = pauseCommand;
 		this.playCommand = playCommand;
-		this.pauseOffscreenCommand = pauseOffscreenCommand;
+		this.playback = playback;
 
 		this.element = iframeTemplate({
 			url: (module.options.autoplayVideo.value && embedAutoplay) ? embedAutoplay : embed,
@@ -1685,6 +1689,7 @@ class Iframe extends Media {
 				.then(() => {
 					if (this.isAttached() && this.element.offsetParent) {
 						this.loaded = true;
+						this.followPlayback();
 					} else {
 						return Promise.reject(new Error('Iframe is not visible'));
 					}
@@ -1696,18 +1701,65 @@ class Iframe extends Media {
 		this.keepVisible(iframeWrapper);
 		this.makeIndependent(iframeWrapper);
 
-		if (this.pauseOffscreenCommand && shouldPauseSoundOffscreen()) {
-			// Embeds don't tell whether they are playing, so they can't be resumed when scrolled back into view:
-			// that could start a video which the user had paused
+		if (this.playback && shouldPauseSoundOffscreen()) {
 			new IntersectionObserver(entries => {
-				if (!entries[entries.length - 1].isIntersecting && !document.fullscreenElement) this.pauseOffscreen();
+				if (document.fullscreenElement) return;
+				this.offscreen = !entries[entries.length - 1].isIntersecting;
+				if (this.offscreen) this.pauseOffscreen();
+				else this.resumeOnscreen();
 			}).observe(this.iframe);
 		}
 	}
 
+	post(message: string) {
+		if (this.iframe.contentWindow) this.iframe.contentWindow.postMessage(message, '*');
+	}
+
+	// Embeds have to be asked to tell when they start and stop playing
+	followPlayback() {
+		const { playback } = this;
+		if (!playback || !shouldPauseSoundOffscreen()) return;
+
+		this.stopFollowing.abort();
+		this.stopFollowing = new AbortController();
+		this.playing = null;
+
+		window.addEventListener('message', ({ source, data }: MessageEvent) => {
+			if (!source || source !== this.iframe.contentWindow) return;
+			let message;
+			try {
+				message = typeof data === 'string' ? JSON.parse(data) : data;
+			} catch (e) {
+				return;
+			}
+			const playing = message && playback.isPlaying(message);
+			if (typeof playing !== 'boolean') return;
+			this.playing = playing;
+			if (playing && this.offscreen) this.pauseOffscreen();
+		}, { signal: this.stopFollowing.signal });
+
+		// The player may not be listening yet, so ask until it answers
+		let attempts = 0;
+		const ask = () => {
+			if (this.playing !== null || attempts++ >= 20 || !this.iframe.isConnected) return;
+			for (const message of playback.follow) this.post(message);
+			setTimeout(ask, 500);
+		};
+		ask();
+	}
+
 	pauseOffscreen() {
-		if (!this.loaded || !this.isAttached() || !this.pauseOffscreenCommand) return;
-		this.iframe.contentWindow!.postMessage(this.pauseOffscreenCommand, '*');
+		// When collapsed, `collapse` has already stopped it
+		if (!this.playback || !this.loaded || !this.element.offsetParent) return;
+		if (this.playing === false) return;
+		if (this.playing) this.resumeWhenVisible = true;
+		this.post(this.playback.pause);
+	}
+
+	resumeOnscreen() {
+		if (!this.resumeWhenVisible) return;
+		this.resumeWhenVisible = false;
+		if (this.playCommand) this.post(this.playCommand);
 	}
 
 	async expand() {
@@ -1723,6 +1775,8 @@ class Iframe extends Media {
 	}
 
 	collapse() {
+		this.resumeWhenVisible = false;
+
 		if (this.loaded && this.pauseCommand) {
 			try {
 				this.iframe.contentWindow!.postMessage(this.pauseCommand, '*');

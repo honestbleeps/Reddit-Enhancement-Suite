@@ -131,7 +131,12 @@ export type IframeMedia = {
 	fixedRatio?: boolean,
 	pause?: string,
 	play?: string,
-	pauseOffscreen?: string, // for videos; unlike `pause`, this must keep the position
+	// For videos, to pause them when they are scrolled out of view and `play` them when scrolled back
+	playback?: {
+		pause: string, // unlike the other `pause`, this must keep the position
+		follow: string[], // asks the embed to tell whether it is playing
+		isPlaying: (message: any) => boolean | undefined, // `undefined` if the message is about something else
+	},
 };
 
 export type GenericMedia = {

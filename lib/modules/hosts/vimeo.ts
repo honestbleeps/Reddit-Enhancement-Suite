@@ -13,7 +13,21 @@ export default (new Host('vimeo', {
 			embedAutoplay: `${embed}?autoplay=true`,
 			pause: '{"method":"pause"}',
 			play: '{"method":"play"}',
-			pauseOffscreen: '{"method":"pause"}',
+			playback: {
+				pause: '{"method":"pause"}',
+				follow: [
+					'{"method":"addEventListener","value":"play"}',
+					'{"method":"addEventListener","value":"pause"}',
+					'{"method":"addEventListener","value":"ended"}',
+					'{"method":"getPaused"}',
+				],
+				isPlaying: ({ event, method, value }) => {
+					if (event === 'play') return true;
+					if (event === 'pause' || event === 'ended') return false;
+					if (method === 'getPaused' && typeof value === 'boolean') return !value;
+					return undefined;
+				},
+			},
 			fixedRatio: true,
 		};
 	},
