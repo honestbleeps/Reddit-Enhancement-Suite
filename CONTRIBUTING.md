@@ -72,7 +72,6 @@ Every dependency is code that someone else can change, so please avoid adding ne
 #### Top level files and folders
 
   - `.github/`: Github templates
-  - `browser/`: extension API files common to all browsers
   - `chrome/`: Chrome-specific RES files
   - `dist/`: build output
   - `examples/`: example code for new hosts/modules
@@ -84,12 +83,11 @@ Every dependency is code that someone else can change, so please avoid adding ne
   - `lib/environment/`: RES environment code
   - `lib/images/`: RES images
   - `lib/modules/`: RES modules
-  - `lib/templates/`: RES templates
   - `lib/utils/`: RES utilities
   - `lib/vendor/`: RES vendor libraries (old libs not on npm)
   - `lib/**/__tests__`: unit tests
   - `locales`: RES i18n translations
-  - `tests/`: integration tests
+  - `tests/`: old browser integration tests (not currently runnable)
   - `package.json`: package info, dependencies
   - `build.js`: build script
 
@@ -113,7 +111,7 @@ See [`examples/host.js`](https://github.com/honestbleeps/Reddit-Enhancement-Suit
 Create a new `.js` file in `lib/modules/hosts`. Export it in `lib/modules/hosts/index.js` 
 It will automatically be loaded when the build script is restarted.
 
-If the host uses an API that does not support [CORS](https://en.wikipedia.org/wiki/Cross-origin_resource_sharing), you must add it to the browsers' manifests and the host's `permissions` property. For example, search for usages of `api.twitter.com`.
+If the host uses an API that does not support [CORS](https://en.wikipedia.org/wiki/Cross-origin_resource_sharing), you must add it to the browsers' manifests and the host's `permissions` property. For example, search for usages of `publish.x.com`.
 
 #### Stylesheets
 

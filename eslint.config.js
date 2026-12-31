@@ -260,7 +260,7 @@ export default ([
 				asyncArrow: 'always',
 			}],
 			'spaced-comment': [2, 'always', { markers: [':', '::'] }],
-			strict: [2, 'never'], // Babel inserts it for us
+			strict: [2, 'never'], // ES modules are always strict
 			'valid-typeof': [2, { requireStringLiterals: true }],
 			'vars-on-top': 0,
 			'wrap-iife': [2, 'inside'],
