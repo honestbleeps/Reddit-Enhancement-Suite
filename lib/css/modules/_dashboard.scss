@@ -33,7 +33,7 @@
 	}
 
 	a.widgetPath {
-		margin-left: 15px;
+		margin-left: 8px;
 		vertical-align: top;
 		width: 120px;
 		overflow: hidden;
@@ -44,9 +44,18 @@
 .RESDashboardComponentHeader {
 	box-sizing: border-box;
 	touch-action: none;
+	cursor: grab;
 	padding: 5px 0 8px 0;
 	background-color: #f0f3fc;
 	overflow: hidden;
+
+	.dragIcon {
+		margin: 7px 0 0 10px;
+		display: inline-block;
+		vertical-align: top;
+		color: #000;
+		opacity: 0.6;
+	}
 
 	.editButton {
 		display: inline-block;
