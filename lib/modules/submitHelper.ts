@@ -1,8 +1,9 @@
 import $ from 'jquery';
 import { debounce, once } from '../utils/functional';
 import { Module } from '../core/module';
-import { ajax, i18n } from '../environment';
+import { ajax, i18n, openNewTab } from '../environment';
 import {
+	currentSubreddit,
 	formatDateDiff,
 	isAppType,
 	isPageType,
@@ -31,6 +32,12 @@ module.options = {
 		type: 'boolean',
 		value: false,
 		description: 'submitHelperUncheckSendRepliesToInboxDesc',
+	},
+	galleryShortcut: {
+		title: 'submitHelperGalleryShortcutTitle',
+		type: 'boolean',
+		value: true,
+		description: 'submitHelperGalleryShortcutDesc',
 	},
 	focusFormOnLoad: {
 		title: 'submitHelperFocusFormOnLoadTitle',
@@ -66,6 +73,23 @@ async function implementOptions() {
 	if (!isPageType('submit')) {
 		return;
 	}
+	if (module.options.galleryShortcut.value && isAppType('r2')) {
+		const urlFieldDiv = document.querySelector('#url-field');
+		if (urlFieldDiv) {
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.textContent = i18n('submitHelperOpenGallery');
+			button.addEventListener('click', () => {
+				const field = document.querySelector('#sr-autocomplete');
+				const name = field instanceof HTMLInputElement ? field.value.trim().replace(/^\/?r\//i, '') : currentSubreddit();
+				const path = name && /^\w+$/.test(name) ? `/r/${name}` : '';
+				// new_reddit=true keeps oldRedditRedirect from sending the composer back here.
+				openNewTab(`https://sh.reddit.com${path}/submit/?type=IMAGE&new_reddit=true`);
+			});
+			urlFieldDiv.append(button);
+		}
+	}
+
 	// Implement submitHelper preferences if on the submit page
 	if (module.options.warnAlreadySubmitted.value) {
 		const urlFieldDiv = document.querySelector('#url-field');
