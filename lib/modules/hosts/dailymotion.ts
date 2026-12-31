@@ -14,6 +14,7 @@ export default (new Host('dailymotion', {
 			embedAutoplay: `${embed}&autoplay=1`,
 			pause: 'pause',
 			play: 'play',
+			pauseOffscreen: 'pause',
 			fixedRatio: true,
 		};
 	},

@@ -13,6 +13,7 @@ export default (new Host('vimeo', {
 			embedAutoplay: `${embed}?autoplay=true`,
 			pause: '{"method":"pause"}',
 			play: '{"method":"play"}',
+			pauseOffscreen: '{"method":"pause"}',
 			fixedRatio: true,
 		};
 	},

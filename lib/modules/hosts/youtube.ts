@@ -66,6 +66,7 @@ export default (new Host('youtube', {
 			embedAutoplay: `${url.href}&autoplay=1`,
 			pause: '{"event":"command","func":"stopVideo","args":""}',
 			play: '{"event":"command","func":"playVideo","args":""}',
+			pauseOffscreen: '{"event":"command","func":"pauseVideo","args":""}',
 			fixedRatio: true,
 		};
 	},

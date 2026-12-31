@@ -131,6 +131,7 @@ export type IframeMedia = {
 	fixedRatio?: boolean,
 	pause?: string,
 	play?: string,
+	pauseOffscreen?: string, // for videos; unlike `pause`, this must keep the position
 };
 
 export type GenericMedia = {
