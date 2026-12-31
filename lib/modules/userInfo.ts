@@ -232,7 +232,7 @@ function toggleUserHighlight(authorInfoToolTipHighlight: HTMLElement, userid: st
 		delete highlightedUsers[userid];
 		toggleUserHighlightButton(authorInfoToolTipHighlight, true);
 	} else {
-		highlightedUsers[userid] = (UserHighlight.highlightUser(userid) as any);
+		highlightedUsers[userid] = UserHighlight.highlightUser(userid);
 		toggleUserHighlightButton(authorInfoToolTipHighlight, false);
 	}
 
