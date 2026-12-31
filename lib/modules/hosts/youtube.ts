@@ -66,6 +66,14 @@ export default (new Host('youtube', {
 			embedAutoplay: `${url.href}&autoplay=1`,
 			pause: '{"event":"command","func":"stopVideo","args":""}',
 			play: '{"event":"command","func":"playVideo","args":""}',
+			playback: {
+				pause: '{"event":"command","func":"pauseVideo","args":""}',
+				follow: ['{"event":"listening"}'],
+				isPlaying: ({ info }) => {
+					if (typeof info?.playerState !== 'number') return undefined;
+					return info.playerState === 1 /* playing */ || info.playerState === 3 /* buffering */;
+				},
+			},
 			fixedRatio: true,
 		};
 	},

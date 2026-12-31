@@ -123,8 +123,10 @@ export class SegmentedVideo {
 
 	async load(mediaSource: MediaSource, signal: AbortSignal) {
 		const loaders = this.tracks.map(track => new TrackLoader(track, mediaSource.addSourceBuffer(track.qualities[0].type), this.video, signal));
-		await Promise.all(loaders.map(loader => loader.prepare()));
+		await Promise.all(loaders.map(loader => loader.loadIndex()));
+		// Must be set before `loadedmetadata` is emitted, as Firefox ignores seeking when the duration is unknown
 		mediaSource.duration = Math.max(...loaders.map(loader => loader.getDuration()));
+		await Promise.all(loaders.map(loader => loader.appendInit()));
 
 		await Promise.all(loaders.map(async loader => {
 			while (!signal.aborted) {
@@ -170,10 +172,9 @@ class TrackLoader {
 		});
 	}
 
-	async prepare(): Promise<void> {
+	async loadIndex(): Promise<void> {
 		this.segments = await this.getSegments(this.current);
 		if (!this.segments.length) throw new Error('The video is empty');
-		await this.appendInit();
 	}
 
 	async appendInit(): Promise<void> {

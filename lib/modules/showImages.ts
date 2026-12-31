@@ -421,6 +421,22 @@ module.options = {
 		value: true,
 		description: 'showImagesAutoplayVideoDesc',
 	},
+	pauseOffscreenVideos: {
+		title: 'showImagesPauseOffscreenVideosTitle',
+		type: 'enum',
+		value: 'exceptComments',
+		values: [{
+			name: 'Pause, except videos with sound on comments pages',
+			value: 'exceptComments',
+		}, {
+			name: 'Always pause',
+			value: 'always',
+		}, {
+			name: 'Don\'t pause videos with sound',
+			value: 'never',
+		}],
+		description: 'showImagesPauseOffscreenVideosDesc',
+	},
 	hidePinnedRedditVideos: {
 		title: 'showImagesHidePinnedRedditVideosTitle',
 		type: 'boolean',
@@ -562,6 +578,15 @@ module.go = () => {
 };
 
 module.afterLoad = () => {
+	if (module.options.pauseOffscreenVideos.value !== 'never') {
+		// Reddit's own player. `play` doesn't bubble, so listen in the capture phase
+		document.addEventListener('play', ({ target }: Event) => {
+			if (target instanceof HTMLVideoElement && target.closest('.expando') && !target.closest('.res-expando-box')) {
+				videoPlaybackManager().observeNative(target);
+			}
+		}, true);
+	}
+
 	if (module.options.conserveMemory.value) {
 		enableConserveMemory();
 	}
@@ -1625,6 +1650,11 @@ class Iframe extends Media {
 	iframe: HTMLIFrameElement;
 	pauseCommand: string | null | undefined;
 	playCommand: string | null | undefined;
+	playback: IframeMedia['playback'];
+	playing: boolean | null = null; // `null` when not known
+	offscreen: boolean = false;
+	resumeWhenVisible: boolean = false;
+	stopFollowing: AbortController = new AbortController();
 
 	constructor({
 		embed,
@@ -1634,11 +1664,13 @@ class Iframe extends Media {
 		fixedRatio = false,
 		pause: pauseCommand,
 		play: playCommand,
+		playback,
 	}: IframeMedia) {
 		super();
 
 		this.pauseCommand = pauseCommand;
 		this.playCommand = playCommand;
+		this.playback = playback;
 
 		this.element = iframeTemplate({
 			url: (module.options.autoplayVideo.value && embedAutoplay) ? embedAutoplay : embed,
@@ -1657,6 +1689,7 @@ class Iframe extends Media {
 				.then(() => {
 					if (this.isAttached() && this.element.offsetParent) {
 						this.loaded = true;
+						this.followPlayback();
 					} else {
 						return Promise.reject(new Error('Iframe is not visible'));
 					}
@@ -1667,6 +1700,66 @@ class Iframe extends Media {
 		this.makeMovable(iframeWrapper, dragHandle);
 		this.keepVisible(iframeWrapper);
 		this.makeIndependent(iframeWrapper);
+
+		if (this.playback && shouldPauseSoundOffscreen()) {
+			new IntersectionObserver(entries => {
+				if (document.fullscreenElement) return;
+				this.offscreen = !entries[entries.length - 1].isIntersecting;
+				if (this.offscreen) this.pauseOffscreen();
+				else this.resumeOnscreen();
+			}).observe(this.iframe);
+		}
+	}
+
+	post(message: string) {
+		if (this.iframe.contentWindow) this.iframe.contentWindow.postMessage(message, '*');
+	}
+
+	// Embeds have to be asked to tell when they start and stop playing
+	followPlayback() {
+		const { playback } = this;
+		if (!playback || !shouldPauseSoundOffscreen()) return;
+
+		this.stopFollowing.abort();
+		this.stopFollowing = new AbortController();
+		this.playing = null;
+
+		window.addEventListener('message', ({ source, data }: MessageEvent) => {
+			if (!source || source !== this.iframe.contentWindow) return;
+			let message;
+			try {
+				message = typeof data === 'string' ? JSON.parse(data) : data;
+			} catch (e) {
+				return;
+			}
+			const playing = message && playback.isPlaying(message);
+			if (typeof playing !== 'boolean') return;
+			this.playing = playing;
+			if (playing && this.offscreen) this.pauseOffscreen();
+		}, { signal: this.stopFollowing.signal });
+
+		// The player may not be listening yet, so ask until it answers
+		let attempts = 0;
+		const ask = () => {
+			if (this.playing !== null || attempts++ >= 20 || !this.iframe.isConnected) return;
+			for (const message of playback.follow) this.post(message);
+			setTimeout(ask, 500);
+		};
+		ask();
+	}
+
+	pauseOffscreen() {
+		// When collapsed, `collapse` has already stopped it
+		if (!this.playback || !this.loaded || !this.element.offsetParent) return;
+		if (this.playing === false) return;
+		if (this.playing) this.resumeWhenVisible = true;
+		this.post(this.playback.pause);
+	}
+
+	resumeOnscreen() {
+		if (!this.resumeWhenVisible) return;
+		this.resumeWhenVisible = false;
+		if (this.playCommand) this.post(this.playCommand);
 	}
 
 	async expand() {
@@ -1682,6 +1775,8 @@ class Iframe extends Media {
 	}
 
 	collapse() {
+		this.resumeWhenVisible = false;
+
 		if (this.loaded && this.pauseCommand) {
 			try {
 				this.iframe.contentWindow!.postMessage(this.pauseCommand, '*');
@@ -1883,47 +1978,102 @@ function addDragListener({ media, element, atShiftKey, onStart, onMove }: {
 	element.addEventListener('mousedown', initiate);
 }
 
+// Whether videos which (may) have sound should be paused when they are scrolled out of view.
+// On comments pages one may want to keep listening while reading the comments
+function shouldPauseSoundOffscreen(): boolean {
+	switch (module.options.pauseOffscreenVideos.value) {
+		case 'always': return true;
+		case 'never': return false;
+		default: return !isPageType('comments');
+	}
+}
+
+// `play()` is rejected if the video is paused before it has started
+function ignoreInterruptedPlay(e: Error) {
+	if (e.name !== 'AbortError') console.warn('Could not play video', e);
+}
+
 // When videos is added, this will pause or play them individually depending on their visibility
-const mutedVideoManager = once(() => {
+const videoPlaybackManager = once(() => {
 	const maxSimultaneousPlaying = parseInt(module.options.maxSimultaneousPlaying.value, 10) || Infinity;
+	const pauseSoundOffscreen = shouldPauseSoundOffscreen();
 	const videos: Video[] = [];
+	const nativeVideos: Map<HTMLVideoElement, { autoPaused: boolean }> = new Map();
+
+	const isSilent = (video: HTMLVideoElement) => video.muted || !video.volume;
+	const isOffscreen = (video: HTMLVideoElement) => getPercentageVisibleYAxis(video) === 0 && document.pictureInPictureElement !== video;
 
 	const updatePlay = frameThrottle(() => {
-		const all = videos
-			.filter(media => !(media.video.paused && !media.autoPaused) && (media.video.muted || !media.video.volume))
+		const visible = [];
+
+		for (const media of videos) {
+			const { video, autoPaused } = media;
+			if (video.paused && !autoPaused) continue;
+			const silent = isSilent(video);
+			if (!silent && !pauseSoundOffscreen) continue;
+
+			if (isOffscreen(video)) media.setAutoPause(true);
+			else if (silent) visible.push(media);
+			else media.setAutoPause(false);
+		}
+
+		visible
 			.map(media => {
-				const video = media.video;
-				const thing = Thing.from(video);
+				const thing = Thing.from(media.video);
 				return {
 					media,
-					visibility: getPercentageVisibleYAxis(video),
-					top: video.getBoundingClientRect().top,
+					visibility: getPercentageVisibleYAxis(media.video),
+					top: media.video.getBoundingClientRect().top,
 					selected: Number(thing && thing.isSelected()),
 				};
-			});
-
-		const notVisible = all.filter(({ visibility }) => visibility === 0);
-		for (const { media } of notVisible) media.setAutoPause(true);
-
-		all.filter(({ visibility }) => visibility !== 0)
+			})
 			.sort((a, b) => b.selected - a.selected || b.visibility - a.visibility || a.top - b.top)
 			.forEach(({ media }, index) => { media.setAutoPause(index >= maxSimultaneousPlaying); });
+
+		for (const [video, state] of nativeVideos) {
+			if (!video.isConnected) {
+				nativeVideos.delete(video);
+			} else if (isOffscreen(video)) {
+				if (!video.paused && (pauseSoundOffscreen || isSilent(video))) {
+					state.autoPaused = true;
+					video.pause();
+				}
+			} else if (state.autoPaused) {
+				state.autoPaused = false;
+				video.play().catch(ignoreInterruptedPlay);
+			}
+		}
+
+		stopIfEmpty();
 	});
 
 	let intervalId: number | null = null;
 
+	function start() {
+		updatePlay();
+		if (intervalId === null) intervalId = setInterval(updatePlay, 100);
+	}
+
+	function stopIfEmpty() {
+		if (!videos.length && !nativeVideos.size && intervalId !== null) {
+			clearInterval(intervalId);
+			intervalId = null;
+		}
+	}
+
 	return {
-		observe(video: any) {
+		observe(video: Video) {
 			videos.push(video);
-			updatePlay();
-			if (intervalId === null) intervalId = setInterval(updatePlay, 100);
+			start();
 		},
-		unobserve(video: any) {
+		unobserve(video: Video) {
 			pull(videos, video);
-			if (!videos.length && intervalId) {
-				clearInterval(intervalId);
-				intervalId = null;
-			}
+			stopIfEmpty();
+		},
+		observeNative(video: HTMLVideoElement) {
+			if (nativeVideos.has(video)) return;
+			nativeVideos.set(video, { autoPaused: false });
+			start();
 		},
 	};
 });
@@ -1935,7 +2085,7 @@ class Video extends Media {
 	autoplay: boolean;
 	time: number;
 	frameRate: number;
-	autoPaused!: boolean;
+	autoPaused: boolean = false;
 	segmentedVideo: SegmentedVideo | null | undefined;
 	_loaded: boolean | null | undefined = false;
 
@@ -2215,12 +2365,12 @@ class Video extends Media {
 		this.autoPaused = state;
 		if (state !== this.video.paused) {
 			if (state) this.video.pause();
-			else this.video.play();
+			else this.video.play().catch(ignoreInterruptedPlay);
 		}
 	}
 
 	supportsUnload(): boolean {
-		// Due to issues brougth about by with `pause` and `play` being asynchronous and conserveMemory and mutedVideoManager
+		// Due to issues brougth about by with `pause` and `play` being asynchronous and conserveMemory and videoPlaybackManager
 		// could end up in a race condition, only unload paused videoes
 		return this.video.paused;
 	}
@@ -2240,7 +2390,7 @@ class Video extends Media {
 			this.video.load();
 		}
 
-		mutedVideoManager().unobserve(this);
+		videoPlaybackManager().unobserve(this);
 	}
 
 	async _restore() {
@@ -2256,9 +2406,10 @@ class Video extends Media {
 		// Wait till the meta-data is ready before starting playback
 		if (this.video.readyState === 0) await waitForEvent(this.video, 'loadedmetadata');
 
-		if (this.autoplay) this.video.play();
+		// If paused due to being offscreen, it is resumed when it becomes visible
+		if (this.autoplay && !this.autoPaused) this.video.play().catch(ignoreInterruptedPlay);
 
-		mutedVideoManager().observe(this);
+		videoPlaybackManager().observe(this);
 	}
 }
 
