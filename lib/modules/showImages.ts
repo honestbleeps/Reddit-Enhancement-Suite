@@ -1341,12 +1341,10 @@ export class Media {
 						const re = /(?:\.([^.]+))?$/;
 						const ext = re.exec(downloadUrl);
 						const thing = Thing.from(wrapper);
-						let title = thing && thing.getTitle();
+						const title = string.toFilename(thing && thing.getTitle() || '');
 						if (title && ext) {
 							let extension = ext[1];
 							if (extension.includes('?')) extension = extension.split('?')[0];
-							title = title.replace(/[*|?:"~<>\\\/]|(\u00a9|\u00ae|[\u2000-\u3300]|\ud83c[\ud000-\udfff]|\ud83d[\ud000-\udfff]|\ud83e[\ud000-\udfff])/gi, '');
-							title = title.trim();
 							const filename = `${title}.${extension}`;
 							download(downloadUrl, filename);
 						} else download(downloadUrl);

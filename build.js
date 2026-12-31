@@ -203,6 +203,19 @@ async function buildForBrowser(targetName, { manifest, noSourceMap, browserName,
 
 	if (options.watch) {
 		console.log(`Watching ${targetName}; break to exit`);
+		context.plugins.push({
+			name: 'report-rebuilds',
+			setup(build) {
+				let start;
+				build.onStart(() => { start = performance.now(); });
+				build.onEnd(({ errors }) => {
+					// esbuild prints the errors itself
+					if (errors.length) return;
+					const seconds = ((performance.now() - start) / 1000).toFixed(1);
+					console.log(`${new Date().toLocaleTimeString()} built ${targetName} in ${seconds}s`);
+				});
+			},
+		});
 		const ctx = await esbuild.context(context);
 		await ctx.watch();
 	} else {

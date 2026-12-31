@@ -4,6 +4,7 @@ import { isPageType } from './currentLocation';
 import { isLastNodeInDOM, watchForFutureChildren, watchForFutureDescendants, waitForAttach, waitForDescendantChange, waitForSelectorMatch, watchForChildren } from './dom';
 import { downcast } from './downcast';
 import { contentLoaded } from './pagePhases';
+import { isValidThingFullname } from './thingFullname';
 import { MINUTE } from './time';
 
 type WatcherOptions = { immediate?: boolean, id?: unknown };
@@ -66,16 +67,21 @@ function registerElement(type: ElementWatcherType, element: HTMLElement) {
 
 const dupeSet = new Map<string, HTMLElement>();
 
+// Dashboard widgets may show the same post
+const inSameWidget = (a: HTMLElement, b: HTMLElement): boolean =>
+	a.closest('.RESDashboardComponent') === b.closest('.RESDashboardComponent');
+
 function registerThing(element: HTMLElement) {
 	const thing = Thing.checkedFrom(element);
 
 	// Loading additional things ("load more comments", neverEndingReddit) may cause repeating posts; remove those
 	const id = thing.getFullname();
 	// Some posts may not have a have an id, e.g. those that are deleted or placeholders
-	if (id.length === 9) { // valid ids have 9 characters
+	// "load more comments" has the id of the first comment it loads
+	if (isValidThingFullname(id) && !element.matches('.morechildren')) {
 		const existing = dupeSet.get(id);
 		if (existing === element) return; // `registerThing` is being run on an already added thing
-		if (existing && document.contains(existing)) {
+		if (existing && document.contains(existing) && inSameWidget(existing, element)) {
 			element.remove();
 			return;
 		}
