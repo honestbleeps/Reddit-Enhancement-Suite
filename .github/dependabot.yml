@@ -12,7 +12,7 @@ updates:
     schedule:
       interval: "monthly"
     cooldown: # Skip releases that are too new for a compromise to have been noticed
-      default-days: 14
+      default-days: 7
     groups:
       npm:
         patterns: ["*"]
@@ -21,7 +21,7 @@ updates:
     schedule:
       interval: "monthly"
     cooldown:
-      default-days: 14
+      default-days: 7
     groups:
       github-actions:
         patterns: ["*"]
