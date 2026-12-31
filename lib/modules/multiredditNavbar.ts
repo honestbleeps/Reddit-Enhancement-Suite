@@ -101,7 +101,10 @@ const getListFragment = (baseUrl: string) => {
 	for (const link of module.options.sectionLinks.value) {
 		const label = link[0] || '';
 		const url = link[1] || '';
-		const li = string.html`<li><a href="${baseUrl}${url}">${label}</a></li>`;
+		const href = url.startsWith('./') ?
+			`${baseUrl.replace(/[?#].*$/, '').replace(/\/?$/, '/')}${url.slice(2)}` :
+			`${baseUrl}${url}`;
+		const li = string.html`<li><a href="${href}">${label}</a></li>`;
 
 		li.addEventListener('click', () => {
 			Hover.dropdownList(module.moduleID).close();
