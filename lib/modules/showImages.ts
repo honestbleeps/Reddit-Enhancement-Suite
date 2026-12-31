@@ -959,7 +959,12 @@ async function checkElementForMedia(element: HTMLAnchorElement) {
 			await completeExpando(expando, thing, siteModule, detectResult); // eslint-disable-line no-await-in-loop
 			break;
 		} catch (e) {
-			console.error(`showImages: could not create expando for ${mediaUrl.href}`, e);
+			if (e.status === 404) {
+				// The linked content was deleted, so there is nothing to fix
+				console.log(`showImages: no expando for ${mediaUrl.href} (not found)`);
+			} else {
+				console.error(`showImages: could not create expando for ${mediaUrl.href}`, e);
+			}
 			if (nativeExpando) nativeExpando.reattach();
 			expando.destroy();
 			linksMap.delete(element);
