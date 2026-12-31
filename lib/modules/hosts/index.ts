@@ -7,7 +7,6 @@ import bluesky from './bluesky';
 import clyp from './clyp';
 import codepen from './codepen';
 import coub from './coub';
-import dailymotion from './dailymotion';
 import defaultImage from './defaultImage';
 import defaultAudio from './defaultAudio';
 import defaultVideo from './defaultVideo';
@@ -95,7 +94,6 @@ export {
 	clyp,
 	codepen,
 	coub,
-	dailymotion,
 	defaultImage,
 	defaultAudio,
 	defaultVideo,
